@@ -1,88 +1,78 @@
-# 小米手环 11 户外骑行界面研究
+# 小米手环 11 户外骑行实时速度模块
 
-目标设备为小米手环 11 国行标准版，产品代号 `miwear.watch.q66cn`，固件 `4.100.179`。本次要把主数据页第二项的里程与速度数据页第一项的实时速度互换。
+骑车时抬腕就能在第一页看到当前速度。这个模块会把小米手环 11「户外骑行」里的实时速度和里程对调。开始骑行后，计时下方直接显示实时速度。想看骑了多远，从主数据页上滑一屏即可。
 
-## 两项互换预览
-
-| 屏幕 | 互换后的顺序 |
+| 画面 | 启用后的数据顺序 |
 | --- | --- |
-| 主数据 | 运动时长 → 实时速度（km/h）→ 心率与区间 |
-| 速度数据 | 里程（米）→ 热量 → 平均速度 |
+| 开始骑行后的主数据页 | 运动时长 → **实时速度（km/h）** → 心率和心率区间 |
+| 从主数据页上滑后的速度页 | **里程（米）** → 热量 → 平均速度 |
 
-[离线预览](prototype/index.html) 默认显示互换后的两页。可切换到原厂字段顺序，也可切换骑行和无手机连接的示例数据。切换时数值、标签和单位一起移动。截图与测试记录见 [预览截图](evidence/prototype.png) 和 [验证记录](evidence/validation.md)。
+**当前是 `0.1.1` 试测版，目标设备为小米手环 11 国行标准版（`q66cn`），固件 `4.100.179`。** 模块已在 Mirage 模拟器上通过安装、启用、暂停继续和停用恢复测试。以下用小米 13 举例说明安卓真机流程，手机端本地导入、真机骑行和记录同步还待实测。[模拟器实测记录](evidence/canopus-readiness/observations.json)
 
-简体中文资源表中有独立的 `dsc_speed.sport`（实时速度）、`name_distance.sport`（距离）和 `unit_meter.sport`（米）。Canopus 测试版 `0.1.1` 已通过交叉编译和打包校验。该 ARM 包已在 Mirage 里由原版管理器安装并运行，通过自动交换、暂停继续、退出后再进入和停用重启恢复的检查。[Canopus 实测包](canopus/ride_card_swap-0.1.1.canopus) · [源码与复测记录](canopus/README.md) · [只读分析结果](evidence/ota-inspection.json)
+## 1. 核对手环和手机
 
-## 可安装性核验
+1. 在**手环**上从表盘上滑，打开「设置 → 关于」，确认固件版本是 **`4.100.179`**。用包装或订单确认是**国行标准版**。型号或版本不一致时先停在这里，保持现有固件。[手环版本示例](evidence/mirage-about.png) · [小米手环 11 使用说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
+2. 在**手机**上打开「小米运动健康」，在「设备」页确认手环已连接，等已有运动记录同步完成。首次使用手环，可以在手机应用商店搜索安装「小米运动健康」，也可以扫描手环开机时的下载二维码。打开 App 后登录小米账号，进入「设备 → 添加设备」，选中手环并在手机和手环上确认配对。[小米官方配对说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
+3. 手机需要能运行 AstroBox 安卓版。可在手机「设置 → 关于手机」查看 Android 版本，官网标注 **Android 10 或更新版本**。[AstroBox 下载页](https://abox.run/)
 
-小米为手环 11 公开的系统更新流程是通过小米运动健康检查和安装厂商固件。此设备的全量 OTA 内含签名元数据，目前尚未查到适用于该型号的公开自制 OTA 签发渠道，也未验证启动失败时的恢复途径。[小米手环 11 固件更新说明](https://www.mi.com/global/support/faq/details/KA-731992/) · [已校验 OTA 内容](evidence/ota-inspection.json)
+## 2. 下载手机 App 和骑行模块
 
-AstroBox 的本地导入流程已通过 `4.100.179` Mirage 实例和社区发行的原版 Canopus 管理器 2.1.0 验证。小米 13 的 Android 客户端导入、真机界面、实际定位和运动记录同步仍待实测。社区发行清单注明来源限制，按手册中的步骤保留手机端导入结果。[真机试测步骤](canopus/README.md#小米-13-真机试测) · [开发者测试文档](https://abox.run/docs/canopus-dev/release) · [2.1.0 发行清单](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
-
-## 原厂界面观察
-
-在 Apple Silicon Mac 上用 Mirage 启动了该版本的原厂固件，实际打开户外骑行、滚动查看速度、进入操作页并暂停。以下为原厂界面对照。
-
-![4.100.179 默认骑行主数据、速度、骑行操作与暂停操作四屏](evidence/stock-cycling.png)
-
-| 画面 | 默认内容与进入方式 |
-| --- | --- |
-| [主数据](evidence/stock/01-main.png) | 启动后首先显示时长、距离、心率和心率区间 |
-| [速度数据](evidence/stock/02-speed.png) | 主数据页上滑，看到实时速度、热量和平均速度 |
-| [骑行中操作](evidence/stock/03-controls.png) | 从数据页右滑，看到绿色暂停和红色结束 |
-| [已暂停操作](evidence/stock/04-paused.png) | 点击暂停，绿色按钮变成继续，红色结束位置相同 |
-
-截图采自未连接手机的虚拟设备。原厂启动提示说明，这个状态下无法记录骑行轨迹、距离和速度。模拟截图中距离和速度为零，心率没有读数。小米的手环 11 FAQ 也列有这些数据项和按设置显示的目标页。[小米手环 11 FAQ](https://www.mi.com/tw/support/faq/details/KA-732433/)
-
-在户外骑行开始前点击齿轮，可见运动目标、间歇训练、运动提醒和自动暂停。滑到该列表底部时仍未发现数据重排或字号设置。短按红色结束未退出，长按后出现距离过短的确认页。[骑行设置截图](evidence/stock/06-settings.png) · [结束确认截图](evidence/stock/05-end-confirm.png)
-
-## 固件、SDK 与模拟器核验
-
-### 原厂 OTA
-
-从社区固件档案下载了国行标准版全量包 `miwear.watch.q66cn_v4.100.179_full_a93678a9.bin`。文件为 66,683,899 字节，SHA-256 为 `a93678a9bfff68dfa36fe3ff59f8ae2c4040156c75d7559bd3fe2ab2e90ac951`，与发布资产记录一致。内部是 ZIP 格式，含 `vela_ap.bin`、`vela_ota.bin`、`vela_resource.bin`、OTA 脚本与签名元数据。这里核对的是档案发布哈希、内容与构建标识。小米签发信任链未独立验证。[国行标准版全量 OTA 发布](https://github.com/AstralSightStudios/MiWearFirmwareArchives/releases/tag/firmware-miwear.watch.q66cn-v4.100.179-06b04b64) · [档案馆设备代号](https://github.com/hrk666666/firmware-archives-public/blob/ebfbb1e56ba6e7a214dff13f06c67fc0e5cbd912/README.md)
-
-该档案对 `q66nfc`、`q66tc` 和 `q66u` 的同版本全量资产也记录了相同的完整 SHA-256。这解释了 Corona 源码为何引用 `q66tc` 文件名，却记录了与本地 `q66cn` 文件一致的 AP 哈希。这里的相等关系限于这批全量包。[NFC 版](https://github.com/AstralSightStudios/MiWearFirmwareArchives/releases/tag/firmware-miwear.watch.q66nfc-v4.100.179-db9a8873) · [陶瓷版](https://github.com/AstralSightStudios/MiWearFirmwareArchives/releases/tag/firmware-miwear.watch.q66tc-v4.100.179-a2c989c3) · [全金属版](https://github.com/AstralSightStudios/MiWearFirmwareArchives/releases/tag/firmware-miwear.watch.q66u-v4.100.179-a88f0ed5)
-
-### Canopus 和 Corona
-
-Canopus 的公开目标包指向 `board_revision = "q66cn"`、`4.100.179`、Cortex-M33 和目标包 revision 2。目标清单里的 AP SHA-256 与本地文件相等，构建字符串 `user-4.100.179-cn-202609302100` 也在 AP 中出现。Rust 的生成绑定、目标门面和 ABI 库已用 Rust 1.95.0 交叉编译，目标为 `thumbv8m.main-none-eabi`，库内检查到 ARM EABI5 目标文件。现有目标清单的能力数组为空，移植记录仍有受限和待验证的条目。可编译这一结果适用于 SDK 绑定。[Canopus 目标清单](https://github.com/AstralSightStudios/Canopus/blob/252548fe0f79a9ef119db59c890aa61d4b2aac13/targets/xiaomi-band-11-4.100.179/target.toml) · [Rust SDK 对照表](https://github.com/AstralSightStudios/Canopus/blob/252548fe0f79a9ef119db59c890aa61d4b2aac13/sdk/rust/README.md) · [Canopus 安装支持表](https://abox.run/docs/usage/canopus/install)
-
-AstroBox 的 Corona 使用文档将国行手环 11 系列的 `4.100.179` 列为支持。Corona 当前公开源码将同一个目标标为静态适配、实机 `NOT_PROBED`，并要求 revision 2 或更新的目标包。本次没有加载 Corona，骑行按钮的替换效果仍待实测。[Corona 使用文档](https://abox.run/docs/usage/canopus/corona) · [Corona .179 适配记录](https://github.com/AstralSightStudios/Canopus-Module-Corona/blob/314f3a9c6056e82dc60a176fdf31dfc1fc10d2f9/targets/xiaomi-band-11-4.100.179/README.md)
-
-### 模拟器
-
-DDlhy 的 Mi Band QEMU Simulator 发布案例为 Windows 上的手环 11 NFC，参考固件为 `4.100.139`，板型为 `q66nfc`。[项目说明](https://github.com/DDlhy/Miband-qemu-simulator/blob/aa2af3d2ce9d3d053c3ed939fc191a41b8a15eb7/README.md) · [参考固件清单](https://github.com/DDlhy/Miband-qemu-simulator/blob/aa2af3d2ce9d3d053c3ed939fc191a41b8a15eb7/firmware/band11/manifest.json)
-
-本机用 Swift 构建了 Mirage 的 `miragectl`，并构建了该提交指定的 `qemu-miwear` 11.1.2。导入国行标准版 OTA 后，Mirage 实际选中 `q66` 配置，启动原厂界面并显示 [关于页的 4.100.179](evidence/mirage-about.png)。未绑定实例可操作语言菜单和关于页。采集骑行截图时使用 Mirage 默认的虚拟设备状态，手机、蓝牙桥接和来宾网络均断开，调试 Shell 注入关闭。对比了启动前后的 OTA 与导入分区摘要。[Mirage 测试文档](https://abox.run/docs/canopus-dev/mirage) · [Mirage 的 q66 配置](https://github.com/AstralSightStudios/Mirage/blob/c830b46fe9c1fe683231b04320c85f73819adce9/Packages/MirageKit/Sources/MirageKit/Models/DeviceProfile.swift)
-
-## 按钮资源与改动范围
-
-包内 `vela_resource.bin` 是 ROMFS，内置版本为 `4.100.179`。只读遍历得到 5,116 个条目，其中 `/app/sports/` 有 1,297 个普通文件，实时界面子目录有 27 个文件。下表列出已解码的 LVGL I8 图片。四个实时界面候选路径各在 AP 中出现一次。[ROMFS 格式](https://docs.kernel.org/filesystems/romfs.html) · [LVGL 图片头](https://github.com/lvgl/lvgl/blob/v9.2.2/src/draw/lv_image_dsc.h) · [资源检查 JSON](evidence/ota-inspection.json)
-
-| 资源路径 | 图片像素 | 证据 |
+| 要准备的东西 | 从哪里拿 | 用在哪里 |
 | --- | --- | --- |
-| `/app/sports/realtime/pause.bin` | 96 × 96 | 对应实录操作页的绿色暂停图 |
-| `/app/sports/realtime/resume.bin` | 96 × 96 | 对应实录暂停后的绿色继续图 |
-| `/app/sports/realtime/end.bin` | 96 × 96 | 对应两种状态中的红色结束图 |
-| `/app/sports/realtime/change_item_ride.bin` | 64 × 64 | 解码为自行车图案，具体调用场景待定位 |
-| `/app/sports/setting/auto_pause.bin` | 64 × 64 | 解码为自动暂停图案 |
-| `/app/sports/icon/64/ride_outdoor.bin` | 64 × 64 | 解码为户外骑行图案 |
+| **AstroBox 安卓版**（`.apk`） | [AstroBox 安卓下载与安装页](https://abox.run/docs/usage/install#android) | 安装在手机上，用来连接手环和发送模块 |
+| **骑行模块 `0.1.1`**（`.canopus`） | [ride_card_swap-0.1.1.canopus](canopus/ride_card_swap-0.1.1.canopus) | 先存到手机，之后用 AstroBox 导入手环 |
+| **Canopus 模块管理器** | 连上手环后，在 AstroBox 的资源页搜索 | 安装在手环上，用来启用或停用模块 |
 
-截屏像素对照定位了前三张图。暂停与继续的图片左上角为 `(58, 112)`，结束为 `(58, 299)`。每张图的 7,096 个全不透明像素在对应截图中各通道差值均不超过 8。这里验证的是默认贴图与位置。Corona 能否在这版实际换图、能否放大控件触区、能否改动原厂数据页的排序或布局，均待单独验证。[截图摘要与像素对照](evidence/stock/observations.json)
+1. **安装 AstroBox。** 用手机浏览器打开上表的 AstroBox 页面，点「下载 Android 版 AstroBox」。下载后到「文件管理 → 下载（Download）」打开 `.apk` 并点「安装」。如果手机弹出「允许安装来自此来源的应用」，按提示进入设置，为打开安装包的浏览器或文件管理器授权，再返回完成安装。[AstroBox 安装图解](https://abox.run/docs/usage/install)
+2. **打开 AstroBox。** 跟着首次启动向导操作。打开手机蓝牙和定位，并按提示允许 AstroBox 使用「附近设备」和「精确位置」。[AstroBox 权限说明](https://abox.run/docs/usage/install)
+3. **把模块存到手机。** 点上表里的模块文件，在 GitHub 文件页点右上方的下载图标（`Download raw file`），保存到手机「下载」文件夹。这个仓库需要访问权限。如果手机上打不开 GitHub 文件页，可以在有权限的电脑上下载，再通过文件传输把原文件保存到手机「下载」。确认文件名是 `ride_card_swap-0.1.1.canopus`，保留 `.canopus` 后缀，留到第 5 步选择。[GitHub 单文件下载说明](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-files-from-github)
 
-原厂骑行计时与暂停已在虚拟设备上看到。带手机定位、腕上心率、原厂运动记录及小米运动健康同步的完整验证仍待进行。本轮操作限于 Mac 本地的资源读取、构建、虚拟运行和预览。
+## 3. 用 AstroBox 连接手环
 
-## 本地复现
+1. **手机**打开 AstroBox，点底部的「设备」卡片，再点页面上方的切换设备按钮，打开设备列表。
+2. 点「导入设备」，选择小米账号登录。使用刚才在小米运动健康里绑定手环的**同一个小米账号**，登录后在列表里找到你的手环。
+3. **手环**打开「设置」，在「系统」或设备相关设置里找到「连接新手机」，按屏幕提示确认。**手机**回到 AstroBox 设备列表，点手环。手环弹出请求时点勾，手机有蓝牙配对弹窗时点「配对」或「绑定」，也可以在通知栏内确认。
+4. 等 AstroBox 的设备卡片显示已连接，再继续安装。若界面提示清空数据或恢复出厂，先停在该页。[AstroBox 设备导入与配对图解](https://abox.run/docs/usage/connection)
 
-以下命令从仓库根目录执行，使用 Python 3.12+。先将 [sources.json](sources.json) 中的原厂 OTA 下载到 `work/firmware/`。下载和工具构建缓存放在本地 `work/`。
+## 4. 在手环上安装并激活 Canopus 管理器
 
-```sh
-ota=work/firmware/miwear.watch.q66cn_v4.100.179_full_a93678a9.bin
-python3 scripts/inspect_ota.py "$ota" --output work/ota-replay.json --icons work/resource-preview
-python3 scripts/check_sdk.py --cache work
-```
+1. **手机**打开 AstroBox 的「资源」页，搜索 **Canopus 模块管理器**，进入详情页点下载或安装，保持手环在手机旁边。模拟器试测使用的是管理器 **`2.1.0`**。[管理器安装图解](https://abox.run/docs/usage/canopus/install)
+2. **手环**回到显示时间的表盘，长按当前表盘，上下滑找到新装的 **Canopus** 表盘，点一下切换过去。[小米官方表盘切换说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
+3. 在 Canopus 表盘点「**安装 Canopus**」或「**Run**」，等手环显示「安装完成」或发出激活成功提示。回到表盘后上滑，应用列表里能打开「Canopus 管理器」就可以继续。[手环安装按钮截图](evidence/canopus-readiness/arm-enabled-run-screen.png) · [安装完成截图](evidence/canopus-readiness/arm-enabled-activation.png) · [管理器使用说明](https://abox.run/docs/usage/canopus/manager)
 
-`inspect_ota.py` 先校验完整 OTA 哈希，再验证 ZIP 和 AP 标识，并解析 ROMFS。可选的 `--icons` 在指定目录生成 PNG。SDK 脚本需要本机 Rust、Cargo 和 curl，使用工作区内的缓存与交叉编译组件，产物为 Rust 库。
+## 5. 把骑行模块传到手环并启用
 
-模拟器命令行构建、镜像导入和运行记录见 [validation.md](evidence/validation.md)。原始帧保存在 `evidence/stock/`，四屏总览加有标题和页签。
+1. **手机**在 AstroBox 里进入「**设备 → Canopus 模块**」，点右上角「**＋**」。在手机的文件选择器里打开「下载」，选中 `ride_card_swap-0.1.1.canopus`。
+2. 打开 AstroBox 的安装队列，等任务显示成功。如果找不到「＋」，或者出现「仅支持官方源」等来源限制提示，记录提示并停在这里。这个试测包目前放在项目仓库里，管理器发行说明有官方源限制，手机能否直接导入仍待实测。[AstroBox 本地导入说明](https://abox.run/docs/canopus-dev/release) · [管理器发行说明](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
+3. **手环**从表盘上滑打开「Canopus 管理器」，点「模块 → `ride_card_swap`」，向下滑到「**启用**」，点下并确认。
+4. 在**手环**上打开「设置 → 系统 → 重启」。重启后切回 Canopus 表盘，再点一次「安装 Canopus」或「Run」，等激活完成。**以后每次手环重启，都要用这个表盘再激活一次。** 可以保留它，平时用自己喜欢的表盘。[管理器启用与重启说明](https://abox.run/docs/usage/canopus/install) · [小米官方重启说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
+
+## 6. 开始第一次户外骑行
+
+1. 在**手机**上断开 AstroBox 与手环的连接，保持蓝牙开启。打开小米运动健康，确认「设备」页显示手环已连接。开启手机定位，并允许小米运动健康使用精确位置。手环借用手机定位来记录户外轨迹，骑行时把手机带在身上。[小米官方定位说明](https://www.mi.com/ng/support/faq/details/KA-731992/)
+2. 在**手环**上从表盘上滑，点「运动 → 户外骑行」。到户外等定位就绪，点「GO」开始。
+3. 看计时下方是否出现「**实时速度（km/h）**」。向上滑一屏，确认最上方显示**里程**，单位是「米」。刚开始或原地停着时，可以先用标签和单位确认位置。下面是模拟器截图，数值为零。
+
+   | 主数据页 | 上滑后的速度页 |
+   | --- | --- |
+   | <img src="evidence/canopus-readiness/arm-active-main.png" width="140" alt="计时下方显示实时速度"> | <img src="evidence/canopus-readiness/arm-active-speed.png" width="140" alt="速度页顶部显示里程和米"> |
+
+4. 要暂停，向右滑到操作页，点绿色按钮。再点绿色按钮即可继续。要结束，长按红色按钮，再按屏幕提示确认。第一次可试一次暂停和继续，再结束并重新开始，确认实时速度仍在第一页。[模拟器操作记录](evidence/validation.md) · [启用后的测试记录](evidence/canopus-readiness/observations.json)
+5. 骑完后打开手机上的「小米运动健康」，等手环同步，从运动记录打开这次骑行，检查距离和轨迹。试骑太短时，手环可能提示本次记录无法保存。[距离过短提示](evidence/stock/05-end-confirm.png)
+
+## 停用模块，恢复原厂顺序
+
+1. 先结束当前骑行。打开手环上的「Canopus 管理器 → 模块 → `ride_card_swap`」，下滑点「**禁用**」并确认。以后都不用这个模块时，也可以在同一页点「移除」。
+2. 重启手环，切回 Canopus 表盘重新激活管理器。再次进入「户外骑行」，主数据页计时下方应显示**里程**，上滑一屏后顶部应显示**实时速度**。[管理器停用说明](https://abox.run/docs/usage/canopus/manager) · [恢复后的主数据页](evidence/canopus-readiness/arm-restored-main.png) · [恢复后的速度页](evidence/canopus-readiness/arm-restored-speed.png)
+
+## 遇到问题怎么办
+
+| 看到的情况 | 先检查什么 |
+| --- | --- |
+| GitHub 显示 `404` | 确认已登录有仓库访问权限的账号，或向项目维护者获取原始 `.canopus` 文件。 |
+| AstroBox 找不到手环 | 检查小米账号是否和小米运动健康一致，并确认手机蓝牙、定位和 AstroBox 的「附近设备」权限已开启。 |
+| 模块装好了，骑行第一页还是里程 | 确认进入的是「户外骑行」，检查模块是否已启用，以及重启后是否重新激活了 Canopus 管理器。 |
+| 速度和距离一直为零，或运动记录没有轨迹 | 检查小米运动健康是否已连上手环、手机定位和精确位置权限是否开启，并带手机到开阔处等定位完成。 |
+| 启用后手环界面异常 | 先通过手环「设置 → 系统 → 重启」重启手环，暂缓再次激活 Canopus。屏幕无法操作时，可按小米官方说明，在 5 秒内快速连接和断开手环充电线 10 次以强制重启。[小米官方重启说明](https://www.mi.com/tw/support/faq/details/KA-732433/) |
+
+[模块源码与构建说明](canopus/README.md) · [固件分析与研究记录](evidence/research.md)
