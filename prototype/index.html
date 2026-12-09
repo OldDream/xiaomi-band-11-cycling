@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>里程与实时速度互换</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="lab">
+    <header class="intro">
+      <p class="device-label">小米手环 11 <span>4.100.179</span></p>
+      <h1>里程与实时速度互换</h1>
+      <p>在两个骑行数据页之间对调字段。以下数值用于离线预览。</p>
+    </header>
+
+    <section class="toolbar" aria-label="预览设置">
+      <fieldset class="order">
+        <legend>字段顺序</legend>
+        <label class="option">
+          <input type="radio" name="order" value="swapped" checked>
+          <span>互换后</span>
+        </label>
+        <label class="option">
+          <input type="radio" name="order" value="stock">
+          <span>原厂顺序</span>
+        </label>
+      </fieldset>
+
+      <div class="fixture">
+        <label for="fixture">模拟数据</label>
+        <select id="fixture">
+          <option value="ride" selected>骑行中</option>
+          <option value="disconnected">手机未连接</option>
+        </select>
+      </div>
+
+      <a class="stock-link" href="../evidence/stock-cycling.png">查看原厂截图</a>
+    </section>
+
+    <div class="stage" aria-label="骑行数据页预览">
+      <section class="page" aria-labelledby="main-title">
+        <h2 id="main-title">主数据</h2>
+        <div class="case">
+          <div class="screen" data-page="main">
+            <p class="screen-label">户外骑行</p>
+            <dl class="metric-list" aria-live="polite"></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" aria-labelledby="speed-title">
+        <h2 id="speed-title">速度数据</h2>
+        <div class="case">
+          <div class="screen" data-page="speed">
+            <p class="screen-label">户外骑行</p>
+            <dl class="metric-list" aria-live="polite"></dl>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <template id="metric-template">
+      <div class="metric">
+        <dt></dt>
+        <dd>
+          <span class="reading"></span><span class="unit"></span>
+          <span class="heart-zones" role="img" hidden>
+            <span></span><span></span><span></span><span></span><span></span>
+          </span>
+        </dd>
+      </div>
+    </template>
+  </main>
+</body>
+</html>

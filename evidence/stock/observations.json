@@ -1,0 +1,115 @@
+{
+  "capture": "miragectl screenshot from local emulation of the pinned OTA",
+  "device_profile": "q66",
+  "firmware_version": "4.100.179",
+  "phone_connected": false,
+  "firmware_module_loaded": false,
+  "screenshots": [
+    {
+      "file": "stock/01-main.png",
+      "label": "主数据",
+      "sha256": "f73575fca00cc121885956c58a2610e0b7c0f597708a8186059a4cfd5df546ca"
+    },
+    {
+      "file": "stock/02-speed.png",
+      "label": "速度数据",
+      "sha256": "24646bb9d3b785fbfd5384228164eca810143e689bea18aba8741a7ecbc6336a"
+    },
+    {
+      "file": "stock/03-controls.png",
+      "label": "操作页 · 骑行中",
+      "sha256": "7b61166d72fb075178d9e658bc52e33b89796a034e57f79392e778c194f08aa3"
+    },
+    {
+      "file": "stock/04-paused.png",
+      "label": "操作页 · 已暂停",
+      "sha256": "624e996cd4bb793238c223750ac0673d2ea8c813fe24409f5acd3395036b79f1"
+    },
+    {
+      "file": "stock/05-end-confirm.png",
+      "label": "长按结束的确认页",
+      "sha256": "f2cc765bcc3344821c2764ca089d946100acba97b6c84a9b011de501a013fd9d"
+    },
+    {
+      "file": "stock/06-settings.png",
+      "label": "户外骑行原厂设置",
+      "sha256": "71d5b29c941ff3f2a7bcc9422e6eaea401eda2754e173837840313d19dea6721"
+    }
+  ],
+  "stock_icon_pixel_checks": [
+    {
+      "romfs_path": "/app/sports/realtime/pause.bin",
+      "screen": "stock/03-controls.png",
+      "top_left_px": [
+        58,
+        112
+      ],
+      "size_px": [
+        96,
+        96
+      ],
+      "rgba_over_black_exact_rgb_pixels": 2436,
+      "compared_pixels": 9216,
+      "exact_opaque_pixels": 600,
+      "opaque_pixels": 7096,
+      "opaque_pixels_with_max_channel_delta_le_8": 7096
+    },
+    {
+      "romfs_path": "/app/sports/realtime/resume.bin",
+      "screen": "stock/04-paused.png",
+      "top_left_px": [
+        58,
+        112
+      ],
+      "size_px": [
+        96,
+        96
+      ],
+      "rgba_over_black_exact_rgb_pixels": 2565,
+      "compared_pixels": 9216,
+      "exact_opaque_pixels": 729,
+      "opaque_pixels": 7096,
+      "opaque_pixels_with_max_channel_delta_le_8": 7096
+    },
+    {
+      "romfs_path": "/app/sports/realtime/end.bin",
+      "screen": "stock/03-controls.png",
+      "top_left_px": [
+        58,
+        299
+      ],
+      "size_px": [
+        96,
+        96
+      ],
+      "rgba_over_black_exact_rgb_pixels": 2840,
+      "compared_pixels": 9216,
+      "exact_opaque_pixels": 1004,
+      "opaque_pixels": 7096,
+      "opaque_pixels_with_max_channel_delta_le_8": 7096
+    },
+    {
+      "romfs_path": "/app/sports/realtime/end.bin",
+      "screen": "stock/04-paused.png",
+      "top_left_px": [
+        58,
+        299
+      ],
+      "size_px": [
+        96,
+        96
+      ],
+      "rgba_over_black_exact_rgb_pixels": 2840,
+      "compared_pixels": 9216,
+      "exact_opaque_pixels": 1004,
+      "opaque_pixels": 7096,
+      "opaque_pixels_with_max_channel_delta_le_8": 7096
+    }
+  ],
+  "observed_stock_settings": [
+    "运动目标",
+    "间歇训练",
+    "运动提醒",
+    "自动暂停"
+  ]
+}

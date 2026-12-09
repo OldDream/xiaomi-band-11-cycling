@@ -1,0 +1,53 @@
+# Canopus 骑行模块 0.1.1
+
+目标为小米手环 11 国行标准版 `q66cn 4.100.179`。测试版把主数据第二项改为实时速度，把速度数据第一项改为里程。原厂渲染器按移动后的字段读取数值并显示单位。完全相同的 ARM 包已在 Mirage 内由 Canopus 管理器加载，跑通两次进入、暂停继续和停用恢复。小米 13 可以按下方步骤做首轮真机试测。[实测包](ride_card_swap-0.1.1.canopus) · [运行证据](../evidence/canopus-readiness/observations.json)
+
+## 骑行页面的获取与释放
+
+结束骑行时，原厂固件会清空指向骑行页面的引用。两次进入骑行时，实测取得的卡片数据表地址不同。在测试的暂停和继续过程中，同一场骑行的数据表仍然有效。
+
+模块把检查交给 Canopus 的前台 UI 线程，每次沿当前页面重新定位，且只在该次回调里借用原厂对象。它核对户外骑行模式、完整卡片表和当前页面，满足条件才交换里程 `5` 与实时速度 `19`。页面退出或不匹配时直接跳过。原厂管理页面对象的内存，模块不保存其地址。这个接入依赖所测版本的私有数据结构，Canopus 的公开 App 生命周期只提供模块自身页面的回调。[ride_page_179.c](ride_page_179.c) · [ride_module.c](ride_module.c) · [Canopus App 生命周期](https://abox.run/docs/canopus-dev/app-lifecycle)
+
+## 已验证结果
+
+| 验证环境 | 结果 |
+| --- | --- |
+| Canopus CLI 0.2.1，ABI 2.0，目标 `xiaomi-band-11-4.100.179` | Cortex-M33 构建、打包和结构与哈希校验通过 |
+| Mac 上编译的 Canopus Supervisor 与候选源码 | 非 UI 调度无写入。快照检查期间页面消失、其他运动模式和不匹配固件均跳过。请求停用后在下一次启动不加载模块 |
+| 原厂 Mirage `4.100.179` 与 Mac 宿主程序 | 通过本地调试接口验证了两次进入获得不同的数据表地址，暂停继续保留同一场骑行的数据表，退出后没有向旧地址写入 |
+| Mirage 内原版 Canopus 管理器 2.1.0，虚拟蓝牙连接 AstroBox 内核 | 正常导入 ARM 包。启用、重启并手动激活后，两次骑行自动交换。暂停继续通过。禁用后冷启动并再次激活管理器，模块保持停用，两页恢复原厂顺序 |
+
+下表为 ARM 包在原厂 Mirage `4.100.179` 中运行后的截图。使用的是 Mac 上的虚拟蓝牙连接，未连接实体手环或手机，速度和距离均为零。复核后全量 OTA 及两个 Mirage 实例导入的 AP、OTA 和资源文件均与原始 SHA-256 一致。[实测截图和运行记录](../evidence/canopus-readiness/observations.json)
+
+| 画面 | 启用候选逻辑 | 停用并重启模拟器 |
+| --- | --- | --- |
+| 主数据 | [实时速度](../evidence/canopus-readiness/arm-active-main.png) | [里程](../evidence/canopus-readiness/arm-restored-main.png) |
+| 速度数据 | [里程](../evidence/canopus-readiness/arm-active-speed.png) | [实时速度](../evidence/canopus-readiness/arm-restored-speed.png) |
+
+## 设备端安装核验
+
+AstroBox 旧安装文档里的「释放」指传输表盘把模块交给管理器。新版开发者文档提供 `.canopus` 直接导入。这次用该方式测试了社区发行的原版管理器 2.1.0，虚拟手环接受了测试包。发行清单仍标注官方源限制，Android 版 AstroBox 对这个本地包的接受情况需在小米 13 上确认。[安装文档](https://abox.run/docs/usage/canopus/install) · [构建与发布](https://abox.run/docs/canopus-dev/release) · [2.1.0 发行清单](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
+
+模拟器上使用了手动激活。每次重启后用管理器表盘重新激活，测试包的启用或禁用状态按上次保存的选择生效。项目未提交到社区源。[Mirage 模块测试](https://abox.run/docs/canopus-dev/mirage) · [管理器使用](https://abox.run/docs/usage/canopus/manager)
+
+## 小米 13 真机试测
+
+1. 在小米运动健康同步已有记录。手环关于页应显示 `4.100.179`，并核对是国行标准版。用小米 13 从官网下载 Android 版 AstroBox，将 `.canopus` 文件原样复制到手机。[AstroBox 安装](https://abox.run/docs/usage/install) · [骑行模块 0.1.1](ride_card_swap-0.1.1.canopus)
+2. 在 AstroBox 设备列表导入该手环已绑定的小米账号设备，按官方指引完成配对。遇到要求清空数据或恢复出厂的提示时停在该页。连接后，在资源页搜索「Canopus 模块管理器」，安装 `2.1.0`。把手环切到管理器表盘，点「安装 Canopus」或 `Run`，等手环显示安装完成。本轮采用手动激活。[设备连接](https://abox.run/docs/usage/connection) · [管理器安装](https://abox.run/docs/usage/canopus/install)
+3. 在手机 AstroBox 打开「设备 → Canopus 模块 → ＋」，选择 `.canopus` 文件，等队列显示成功。如果加号缺失或客户端提示来源限制，记录具体提示并停在这一步。安装后在手环的 Canopus 管理器「模块」中打开 `ride_card_swap`，选「启用」，正常重启，再用管理器表盘手动激活一次。[模块本地导入](https://abox.run/docs/canopus-dev/release) · [管理器使用](https://abox.run/docs/usage/canopus/manager)
+4. 断开 AstroBox 的设备连接，再确认小米运动健康已连接、手机定位已开启。手环打开「运动 → 户外骑行」，待定位完成。看主数据第二项是否为实时速度，速度数据第一项是否为里程。测一次暂停继续，再结束并重新开始，确认交换仍生效。用一段可保存的骑行核对距离和轨迹同步。手环 11 使用手机 GPS 记录户外轨迹。[小米手环 11 FAQ](https://www.mi.com/global/support/faq/details/KA-731992/)
+5. 验证恢复时，在 Canopus 管理器里禁用 `ride_card_swap`，重启并激活管理器。再进户外骑行，主数据第二项应为里程，速度数据第一项应为实时速度。如果测试中界面异常，先普通重启，暂缓再次激活管理器。[管理器使用](https://abox.run/docs/usage/canopus/manager) · [小米官方重启说明](https://www.mi.com/global/support/faq/details/KA-731992/)
+
+如果手环无法正常操作，可按小米官方说明快速插拔充电线，在五秒内完成十次以强制重启。该方法由小米文档提供，本项目未在实体设备上执行过。[小米官方手环 11 FAQ](https://www.mi.com/global/support/faq/details/KA-731992/)
+
+## 重建候选包
+
+源码来自本目录。使用 Canopus `252548fe0f79a9ef119db59c890aa61d4b2aac13` 的 SDK 和 CLI 0.2.1、Apple Clang 21.0.0 和 LLD 22.1.2。本轮 LLD 来自 Rust 1.95.0 工具链。将 [Canopus.toml](Canopus.toml) 和本目录的 `.c`、`.h` 文件复制到工作区的构建目录，进入该目录，由已配置的 `CANOPUS_ROOT` 指向上述 Canopus 源码，再执行以下命令。
+
+```sh
+canopus build --target xiaomi-band-11-4.100.179
+canopus package
+canopus package verify dist/ride_card_swap-0.1.1.canopus
+```
+
+供试测的文件与 Mirage 中通过的包逐字节一致。文件为 15,872 字节，SHA-256 为 `5b17c4b5ea37112b88115c97d34ab95cc6a4bf9e0856846da41d1108478f0b5b`。独立目录重建得到了相同的 ELF 和 `.canopus`。[编译输入摘要和验证记录](../evidence/canopus-readiness/observations.json)

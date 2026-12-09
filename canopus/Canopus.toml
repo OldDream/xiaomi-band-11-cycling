@@ -1,0 +1,17 @@
+schema = 1
+
+[module]
+id = "ride_card_swap"
+version = "0.1.1"
+version_code = 2
+kind = "target"
+language = "c"
+lifecycle = "removable"
+canopus_abi = "2"
+description = "Swap the distance and instant speed positions on q66cn 4.100.179"
+
+[build]
+sources = ["ride_module.c", "ride_page_179.c", "ride_cards.c"]
+
+[targets]
+include = ["xiaomi-band-11-4.100.179"]

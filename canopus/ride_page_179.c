@@ -1,0 +1,86 @@
+#include "ride_page_179.h"
+
+enum {
+    SPORTS_VIEW_ROOT = 0x200c8ac8,
+    SPORTS_VIEW_KIND = 0x200c94e8,
+    RIDE_VIEW_STATE = 0x2008cca0,
+    OUTDOOR_RIDE_VIEW = 6,
+    VIEW_STATE_OFFSET = 0x74,
+    PARAMETERS_OFFSET = 0x3c,
+    LAYOUT_OFFSET = 0x20,
+    CARDS_OFFSET = 69
+};
+
+static uint32_t word(const struct ride_memory *memory, uint32_t address)
+{
+    uint8_t bytes[4];
+    if (!memory->read(memory->cookie, address, bytes, sizeof(bytes))) {
+        return 0;
+    }
+    return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) |
+           ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
+}
+
+static bool heap_range(uint32_t address, uint32_t count)
+{
+    return address >= 0x3c000000u && address <= 0x3d000000u - count;
+}
+
+static bool heap_object(uint32_t address, uint32_t count)
+{
+    return (address & 3u) == 0u && heap_range(address, count);
+}
+
+static uint32_t locate(const struct ride_memory *memory)
+{
+    uint32_t root = word(memory, SPORTS_VIEW_ROOT);
+    if (!heap_object(root, 4) || word(memory, SPORTS_VIEW_KIND) != OUTDOOR_RIDE_VIEW) {
+        return 0;
+    }
+
+    uint32_t view = word(memory, root);
+    if (!heap_object(view, VIEW_STATE_OFFSET + 4) ||
+        word(memory, view + VIEW_STATE_OFFSET) != RIDE_VIEW_STATE) {
+        return 0;
+    }
+
+    uint32_t parameters = word(memory, RIDE_VIEW_STATE + PARAMETERS_OFFSET);
+    if (!heap_object(parameters, LAYOUT_OFFSET + 4) ||
+        word(memory, parameters) != OUTDOOR_RIDE_VIEW) {
+        return 0;
+    }
+
+    uint32_t layout = word(memory, parameters + LAYOUT_OFFSET);
+    if (!heap_range(layout, CARDS_OFFSET + RIDE_CARDS_SIZE)) {
+        return 0;
+    }
+
+    return layout + CARDS_OFFSET;
+}
+
+enum ride_cards_result ride_page_swap_179(const struct ride_memory *memory)
+{
+    uint32_t address = locate(memory);
+    if (address == 0) {
+        return RIDE_CARDS_ALREADY_SET;
+    }
+
+    uint8_t cards[RIDE_CARDS_SIZE];
+    if (!memory->read(memory->cookie, address, cards, sizeof(cards))) {
+        return RIDE_CARDS_INCOMPATIBLE;
+    }
+    uint8_t old_main = cards[RIDE_MAIN_METRIC_OFFSET];
+    uint8_t old_speed = cards[RIDE_SPEED_METRIC_OFFSET];
+    enum ride_cards_result change = ride_cards_set_swapped(cards, sizeof(cards), true);
+    if (change != RIDE_CARDS_UPDATED) {
+        return change;
+    }
+
+    if (locate(memory) != address ||
+        !memory->write_ids(memory->cookie, address, old_main, old_speed,
+                           cards[RIDE_MAIN_METRIC_OFFSET], cards[RIDE_SPEED_METRIC_OFFSET])) {
+        return RIDE_CARDS_INCOMPATIBLE;
+    }
+
+    return RIDE_CARDS_UPDATED;
+}
