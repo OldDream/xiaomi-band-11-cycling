@@ -1,0 +1,96 @@
+{
+  "module": {
+    "slot": 0,
+    "moduleId": "ride_card_swap",
+    "version": 5,
+    "state": 13,
+    "lifecycleClass": 1,
+    "flags": 1,
+    "activationError": 0
+  },
+  "rides": [
+    {
+      "ride": 1,
+      "first_frame": {
+        "ms": 4007,
+        "filename": "029-04007.png",
+        "metric": "speed"
+      },
+      "speed_page_distance": true,
+      "pause_resume": true,
+      "exit": true,
+      "provider_restored": true
+    },
+    {
+      "ride": 2,
+      "first_frame": {
+        "ms": 3990,
+        "filename": "029-03990.png",
+        "metric": "speed"
+      },
+      "speed_page_distance": true,
+      "pause_resume": true,
+      "exit": true,
+      "provider_restored": true
+    }
+  ],
+  "reminder_active": true,
+  "disable_and_reboot": true,
+  "reminder_still_active": true,
+  "version": "0.1.4",
+  "version_code": 5,
+  "date": "2026-12-10",
+  "target": "xiaomi-band-11-4.100.179",
+  "sdk_commit": "252548fe0f79a9ef119db59c890aa61d4b2aac13",
+  "manager_version": "2.1.0",
+  "package": {
+    "bytes": 25600,
+    "sha256": "a0033a6fbb67aad2881574d68205206eac57a34e4dd8f214c083ae2f88b7dbd2"
+  },
+  "build": {
+    "verification": "pass",
+    "resident_bytes": 3856,
+    "undefined_symbols": 0,
+    "relocations": 181,
+    "clang": "21.0.0",
+    "lld": "22.1.2"
+  },
+  "host_test": {
+    "asan": "pass",
+    "ubsan": "pass",
+    "halt_on_sanitizer_error": true,
+    "checks": [
+      "free_before_constructor_returns",
+      "retained_callback_after_stop",
+      "result_buffer_forwarding",
+      "swap_before_native_draw",
+      "pre_draw_events",
+      "partial_hook_failure",
+      "stale_parameters",
+      "provider_ownership",
+      "no_post_outside_cycling",
+      "fallback_idempotence",
+      "queued_callback_after_stop",
+      "status_page_states"
+    ]
+  },
+  "upgrade_from_0_1_3": "pass",
+  "power_measurement": false,
+  "physical_band_tested": false,
+  "source_sha256": {
+    "canopus/Canopus.toml": "6d82157d921aff9e2f08c8bb193d4d5fef24f28fcc8bec2b1eb566929cc61561",
+    "canopus/ride_cards.c": "420063c7235cc617ae63fd3063f5db3f2c40570c787b862ee794f2941b8a4346",
+    "canopus/ride_module.c": "0595fb3db15154646c0bc539ba76ba76d49c8ca12564e04844d304604c11ff17",
+    "canopus/ride_page_179.c": "0fbe138ccc0098633b723a91079f0cf4981bb18c5e3c918559d97e100aea1e24",
+    "canopus/ride_start_179.c": "fb15de74141d214e272708655911a9b36997952007f5d5397f232b7a137d0730",
+    "canopus/ride_cards.h": "3d44f019e841b4f4870208ebe4aa983751b08b74482238d2bcc0488edc289d61",
+    "canopus/ride_page_179.h": "8176d91c9b2df2ff569078f44bd8297ead18a1ab2695d8c3d575f93120048c15",
+    "canopus/ride_start_179.h": "d80ae8974d30bfad19addae317147685a9313d8a1c7eb7c0381d17a388ff23eb"
+  },
+  "status_page_mirage": {
+    "waiting_displayed": true,
+    "applied_after_ride_displayed": true,
+    "system_back_closed_page": true,
+    "incompatible_text_checked_on_host": true
+  }
+}

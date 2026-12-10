@@ -6,6 +6,7 @@ enum {
     RIDE_VIEW_STATE = 0x2008cca0,
     OUTDOOR_RIDE_VIEW = 6,
     VIEW_STATE_OFFSET = 0x74,
+    PROVIDER_DRAW_OFFSET = 8,
     PARAMETERS_OFFSET = 0x3c,
     LAYOUT_OFFSET = 0x20,
     CARDS_OFFSET = 69
@@ -49,7 +50,7 @@ static uint32_t view_root(const struct ride_memory *memory)
 uint32_t ride_page_provider_179(const struct ride_memory *memory)
 {
     static const uint32_t methods[] = {
-        0x0c5b09f9, 0x0c5ad24d, 0x0c5b0c95,
+        0x0c5b09f9, RIDE_PROVIDER_DRAW_METHOD, 0x0c5b0c95,
         0x0c5b4c99, 0x0c5b0d55, 0x0c5b0ab1
     };
     uint32_t root = view_root(memory);
@@ -72,9 +73,22 @@ uint32_t ride_page_provider_179(const struct ride_memory *memory)
     return view_root(memory) == root ? provider : 0;
 }
 
+bool ride_page_replace_provider_draw_179(const struct ride_memory *memory, uint32_t provider,
+                                        uintptr_t expected, uintptr_t replacement)
+{
+    return heap_object(provider, PROVIDER_DRAW_OFFSET + 4) &&
+           memory->replace_pointer(memory->cookie, provider + PROVIDER_DRAW_OFFSET,
+                                   expected, replacement);
+}
+
+bool ride_page_is_outdoor_179(const struct ride_memory *memory)
+{
+    return word(memory, SPORTS_VIEW_KIND) == OUTDOOR_RIDE_VIEW;
+}
+
 static uint32_t locate(const struct ride_memory *memory)
 {
-    if (view_root(memory) == 0 || word(memory, SPORTS_VIEW_KIND) != OUTDOOR_RIDE_VIEW) {
+    if (!ride_page_is_outdoor_179(memory) || view_root(memory) == 0) {
         return 0;
     }
 
@@ -96,7 +110,7 @@ enum ride_cards_result ride_page_swap_179(const struct ride_memory *memory)
 {
     uint32_t address = locate(memory);
     if (address == 0) {
-        return RIDE_CARDS_ALREADY_SET;
+        return RIDE_CARDS_NOT_FOUND;
     }
 
     uint8_t cards[RIDE_CARDS_SIZE];

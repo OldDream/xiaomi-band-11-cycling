@@ -12,6 +12,7 @@ enum {
 };
 
 enum ride_cards_result {
+    RIDE_CARDS_NOT_FOUND = -2,
     RIDE_CARDS_INCOMPATIBLE = -1,
     RIDE_CARDS_ALREADY_SET = 0,
     RIDE_CARDS_UPDATED = 1

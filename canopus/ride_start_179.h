@@ -6,7 +6,8 @@
 
 int32_t ride_start_prepare_179(const struct ride_memory *memory);
 int32_t ride_start_activate_179(const struct canopus_context_v1 *ctx,
-                                const struct ride_memory *memory);
+                                const struct ride_memory *memory,
+                                void (*swap)(void));
 int32_t ride_start_deactivate_179(void);
 
 #endif
