@@ -6,6 +6,10 @@
 
 阶段版接受字段首次绘制前的记录状态，并将前台检查间隔从 250 毫秒缩到 10 毫秒。原厂管理器成功从 `0.1.1` 升级到 `0.1.2`。完整数据页已提前显示速度，进入时的过渡动画仍可能闪一下里程。[0.1.2 阶段包](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) · [截图与验证结果](../evidence/ride-start-0.1.2/README.md)
 
+## 0.1.3 首次绘制前交换
+
+新版在骑行页面创建期间接入首次绘制事件，交换后立即恢复临时回调。实际 ARM 包通过 Mirage 内的 Canopus 管理器加载，两次启动的倒计时过渡帧已显示实时速度，速度数据页、暂停继续和再次进入均通过。实体手环的表现待试测。[0.1.3 试测包](ride_card_swap-0.1.3.canopus) · [截图与验证结果](../evidence/ride-start-0.1.3/README.md)
+
 ## 骑行页面的获取与释放
 
 结束骑行时，原厂固件会清空指向骑行页面的引用。两次进入骑行时，实测取得的卡片数据表地址不同。在测试的暂停和继续过程中，同一场骑行的数据表仍然有效。
@@ -51,7 +55,7 @@ AstroBox 旧安装文档里的「释放」指传输表盘把模块交给管理�
 ```sh
 canopus build --target xiaomi-band-11-4.100.179
 canopus package
-canopus package verify dist/ride_card_swap-0.1.2.canopus
+canopus package verify dist/ride_card_swap-0.1.3.canopus
 ```
 
-两个版本的文件与各自在 Mirage 中测试的包逐字节一致。[0.1.1 编译输入和包摘要](../evidence/canopus-readiness/observations.json) · [0.1.2 包摘要](../evidence/ride-start-0.1.2/README.md)
+各版本的文件与各自在 Mirage 中测试的包逐字节一致。[0.1.1 编译输入和包摘要](../evidence/canopus-readiness/observations.json) · [0.1.2 包摘要](../evidence/ride-start-0.1.2/README.md) · [0.1.3 包摘要](../evidence/ride-start-0.1.3/observations.json)

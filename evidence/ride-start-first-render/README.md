@@ -17,3 +17,5 @@
 ## Canopus 接入
 
 正式数据表的创建和首次绘制发生在同一次原厂页面初始化流程中。Canopus 的 `ui->post` 在后续前台心跳处理，公开 App 生命周期提供的是模块自身页面的事件。实验通过本地断点改变模拟器内的两项临时数据。已确认首次绘制前交换的显示效果，仍需验证可供 Canopus 自动执行且能安全卸载的入口。[Canopus 服务规格](https://github.com/AstralSightStudios/Canopus/blob/252548fe0f79a9ef119db59c890aa61d4b2aac13/docs/canopus-services-specification.md) · [Canopus App 生命周期](https://abox.run/docs/canopus-dev/app-lifecycle)
+
+后续 `0.1.3` 通过页面创建期间的临时 POINTER 回调接入首次绘制。实际 ARM 包在 Mirage 内由 Canopus 管理器加载，两次启动均自动提前完成交换。[实现与验证记录](../ride-start-0.1.3/README.md)

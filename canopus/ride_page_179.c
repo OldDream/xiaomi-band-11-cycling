@@ -31,16 +31,50 @@ static bool heap_object(uint32_t address, uint32_t count)
     return (address & 3u) == 0u && heap_range(address, count);
 }
 
-static uint32_t locate(const struct ride_memory *memory)
+static uint32_t view_root(const struct ride_memory *memory)
 {
     uint32_t root = word(memory, SPORTS_VIEW_ROOT);
-    if (!heap_object(root, 4) || word(memory, SPORTS_VIEW_KIND) != OUTDOOR_RIDE_VIEW) {
+    if (!heap_object(root, 12)) {
         return 0;
     }
 
     uint32_t view = word(memory, root);
     if (!heap_object(view, VIEW_STATE_OFFSET + 4) ||
         word(memory, view + VIEW_STATE_OFFSET) != RIDE_VIEW_STATE) {
+        return 0;
+    }
+    return root;
+}
+
+uint32_t ride_page_provider_179(const struct ride_memory *memory)
+{
+    static const uint32_t methods[] = {
+        0x0c5b09f9, 0x0c5ad24d, 0x0c5b0c95,
+        0x0c5b4c99, 0x0c5b0d55, 0x0c5b0ab1
+    };
+    uint32_t root = view_root(memory);
+    if (root == 0) {
+        return 0;
+    }
+    uint32_t provider = word(memory, root + 8);
+    if (!heap_object(provider, 28)) {
+        return 0;
+    }
+    uint32_t owner = word(memory, provider);
+    if (!heap_object(owner, 16) || word(memory, owner) != root) {
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(methods) / sizeof(methods[0]); i++) {
+        if (word(memory, provider + 4 + (uint32_t)i * 4) != methods[i]) {
+            return 0;
+        }
+    }
+    return view_root(memory) == root ? provider : 0;
+}
+
+static uint32_t locate(const struct ride_memory *memory)
+{
+    if (view_root(memory) == 0 || word(memory, SPORTS_VIEW_KIND) != OUTDOOR_RIDE_VIEW) {
         return 0;
     }
 

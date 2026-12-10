@@ -14,4 +14,7 @@ struct ride_memory {
  * call and is located again on every invocation. */
 enum ride_cards_result ride_page_swap_179(const struct ride_memory *memory);
 
+/* Borrow only during the native page constructor, before its first draw. */
+uint32_t ride_page_provider_179(const struct ride_memory *memory);
+
 #endif

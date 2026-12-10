@@ -1,5 +1,6 @@
 #include "canopus_module_entry.h"
 #include "ride_page_179.h"
+#include "ride_start_179.h"
 
 enum {
     POLL_INTERVAL_MS = 10,
@@ -72,6 +73,8 @@ static int32_t prepare(const struct canopus_context_v1 *ctx)
 {
     if (!canopus_services_has(ctx, CANOPUS_SVC_SYSTEM, 1) ||
         !canopus_services_has(ctx, CANOPUS_SVC_TIME, 1) ||
+        !canopus_services_has(ctx, CANOPUS_SVC_HOOK, 1) ||
+        ctx->hook->install == NULL || ctx->hook->uninstall == NULL ||
         ctx->struct_size < offsetof(struct canopus_context_v1, ui) + sizeof(ctx->ui) ||
         ctx->ui == NULL || ctx->ui->post == NULL ||
         !same_target(ctx->system->target_id(ctx)) ||
@@ -84,7 +87,7 @@ static int32_t prepare(const struct canopus_context_v1 *ctx)
         !same_bytes(observed, firmware_build, sizeof(observed))) {
         return CANOPUS_SVC_ERR_UNSUPPORTED;
     }
-    return 0;
+    return ride_start_prepare_179(&ride_memory_port);
 }
 
 static void refresh_on_ui(const struct canopus_context_v1 *ctx, void *data)
@@ -115,8 +118,14 @@ static int32_t activate(const struct canopus_context_v1 *ctx)
         return result;
     }
 
+    result = ride_start_activate_179(ctx, &ride_memory_port);
+    if (result != 0) {
+        return result;
+    }
+
     timer_id = ctx->time->timer_create(ctx, POLL_INTERVAL_MS, 1, refresh, NULL);
     if (timer_id < 0) {
+        (void)ride_start_deactivate_179();
         return timer_id;
     }
     result = ctx->time->timer_start(ctx, timer_id);
@@ -124,6 +133,7 @@ static int32_t activate(const struct canopus_context_v1 *ctx)
         if (ctx->time->timer_destroy(ctx, timer_id) == 0) {
             timer_id = -1;
         }
+        (void)ride_start_deactivate_179();
         return result;
     }
     active = true;
@@ -133,11 +143,14 @@ static int32_t activate(const struct canopus_context_v1 *ctx)
 static int32_t deactivate(const struct canopus_context_v1 *ctx)
 {
     active = false;
-    int32_t result = 0;
+    int32_t result = ride_start_deactivate_179();
     if (timer_id >= 0) {
-        result = ctx->time->timer_destroy(ctx, timer_id);
-        if (result == 0) {
+        int32_t timer_result = ctx->time->timer_destroy(ctx, timer_id);
+        if (timer_result == 0) {
             timer_id = -1;
+        }
+        if (result == 0) {
+            result = timer_result;
         }
     }
     /* The manager applies disable/remove on reboot. Stop new activity here
@@ -157,7 +170,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_card_swap",
-    .module_version = "0.1.2",
+    .module_version = "0.1.3",
     .build_id = "ride-card-swap-179",
     .target_id = "xiaomi-band-11-4.100.179",
     .prepare = prepare,

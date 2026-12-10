@@ -1,0 +1,146 @@
+{
+  "version": "0.1.3",
+  "version_code": 4,
+  "target": "xiaomi-band-11-4.100.179",
+  "sdk_commit": "252548fe0f79a9ef119db59c890aa61d4b2aac13",
+  "manager_version": "2.1.0",
+  "build": {
+    "verification": "pass",
+    "resident_bytes": 3283,
+    "undefined_symbols": 0,
+    "relocations": 161,
+    "warnings_as_errors": true
+  },
+  "package": {
+    "bytes": 22016,
+    "sha256": "5022a03bbb12121510aa61099ec12574be673ab9d5e1fcb72433ccb78a7d744d"
+  },
+  "host_lifecycle_test": {
+    "address_sanitizer": "pass",
+    "undefined_behavior_sanitizer": "pass",
+    "checks": [
+      "result_buffer_ABI",
+      "swap_before_native_provider",
+      "constructor_returns_before_draw",
+      "provider_ownership",
+      "stale_parameters",
+      "partial_hook_install_failure",
+      "all_hooks_released"
+    ]
+  },
+  "mirage": {
+    "module": {
+      "slot": 0,
+      "moduleId": "ride_card_swap",
+      "version": 4,
+      "state": 9,
+      "lifecycleClass": 0,
+      "flags": 1,
+      "activationError": 0
+    },
+    "rides": [
+      {
+        "ride": 1,
+        "first_full_frame": {
+          "ms": 4009,
+          "filename": "032-04009.png",
+          "metric": "speed"
+        },
+        "speed_page_distance": true,
+        "pause_resume": true,
+        "exit": true,
+        "hooks": {
+          "idle": {
+            "shared_callback_restored": true,
+            "provider_callback_restored": null,
+            "module_create_callback_installed": true,
+            "provider_address": null,
+            "provider_callback_checked": false
+          },
+          "active": {
+            "shared_callback_restored": true,
+            "provider_callback_restored": true,
+            "module_create_callback_installed": true,
+            "provider_address": "0x3cd51c50",
+            "provider_callback_checked": true
+          },
+          "exit": {
+            "shared_callback_restored": true,
+            "provider_callback_restored": null,
+            "module_create_callback_installed": true,
+            "provider_address": null,
+            "provider_callback_checked": false
+          }
+        }
+      },
+      {
+        "ride": 2,
+        "first_full_frame": {
+          "ms": 4069,
+          "filename": "030-04069.png",
+          "metric": "speed"
+        },
+        "speed_page_distance": true,
+        "pause_resume": true,
+        "exit": true,
+        "hooks": {
+          "idle": {
+            "shared_callback_restored": true,
+            "provider_callback_restored": null,
+            "module_create_callback_installed": true,
+            "provider_address": null,
+            "provider_callback_checked": false
+          },
+          "active": {
+            "shared_callback_restored": true,
+            "provider_callback_restored": true,
+            "module_create_callback_installed": true,
+            "provider_address": "0x3cd36e88",
+            "provider_callback_checked": true
+          },
+          "exit": {
+            "shared_callback_restored": true,
+            "provider_callback_restored": null,
+            "module_create_callback_installed": true,
+            "provider_address": null,
+            "provider_callback_checked": false
+          }
+        }
+      }
+    ],
+    "stock_vm_running_real_arm_package": true,
+    "external_debugger_used_to_apply_swap": false,
+    "disable_and_reboot": {
+      "module": {
+        "slot": 0,
+        "moduleId": "ride_card_swap",
+        "version": 4,
+        "state": 3,
+        "lifecycleClass": 0,
+        "flags": 1,
+        "activationError": 0
+      },
+      "native_create_callback_restored": true,
+      "native_shared_callback_restored": true,
+      "main_distance_and_speed_page_realtime_speed": true
+    }
+  },
+  "physical_band_tested": false,
+  "phone_GPS_tested": false,
+  "source_sha256": {
+    "Canopus.toml": "c0b9b37eb6c809d32bbeeefd7034bdb04b30e3118cde51fc50dd8f0627e30b68",
+    "ride_module.c": "1b9cef5f7a16624742d3427d8499379f85d459a13c249a44e20e7d15bb98cd2d",
+    "ride_start_179.c": "5a06ee40f99bcd0c8d4b7ac45b83271f35e21187c2c2329178e0c64d49afb33b",
+    "ride_start_179.h": "b801b71e0df5e6241725eca1b9519f9d1f839f73a97b1572d72883cf3b4af34f",
+    "ride_page_179.c": "03a9c78ee617bcededc556466e624d969299196c6058febf34ac85664e312a10",
+    "ride_page_179.h": "27c9fbab2f938c0876de0f9f591744b73a55e6c36d0cd092bf4ffe00e79b5a69",
+    "ride_cards.c": "420063c7235cc617ae63fd3063f5db3f2c40570c787b862ee794f2941b8a4346",
+    "ride_cards.h": "d7c32477f2817dbb4789c69f5e34297ccf61bba582853fb461d640e86d68f56e"
+  },
+  "stock_files_rechecked_sha256": {
+    "OTA": "a93678a9bfff68dfa36fe3ff59f8ae2c4040156c75d7559bd3fe2ab2e90ac951",
+    "vela_ap.bin": "307adabe0ff61c77be73d045a8260e279cddd131c7a535a2678eb34199278a2b",
+    "vela_ota.bin": "415694d78cf98e9124ce291093ba3a6de25e6493fc5038296c9e721bb89c68c0",
+    "vela_resource.bin": "65037d93449310bd4d0b625ce55a185b870bb7da7a9c6b38fb40346c9ea5b7f4"
+  }
+}
