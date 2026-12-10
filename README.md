@@ -105,4 +105,4 @@ How to install: connect the band with [AstroBox](https://abox.run/), install **C
 
 ## 许可证
 
-本项目的源码与文档以 [MIT 许可证](LICENSE) 发布。Canopus 本身为 AGPL-3.0，但其[模块豁免](https://github.com/AstralSightStudios/Canopus#模块豁免)允许模块以任意条款分发。截图中的界面来自小米手环原厂固件，「小米」及相关商标归小米公司所有，本项目与小米公司无关。
+本项目的源码与文档以 [GPL-3.0 许可证](LICENSE) 发布。修改后再分发（包括上架到资源平台）时，须同样以 GPL-3.0 公开源码并保留原作者署名。Canopus 本身为 AGPL-3.0，其[模块豁免](https://github.com/AstralSightStudios/Canopus#模块豁免)允许模块自选许可证。截图中的界面来自小米手环原厂固件，「小米」及相关商标归小米公司所有，本项目与小米公司无关。
