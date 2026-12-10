@@ -1,10 +1,10 @@
 # Canopus 骑行模块
 
-目标为小米手环 11 国行标准版 `q66cn 4.100.179`。模块把主数据第二项改为实时速度，把速度数据第一项改为里程。原厂渲染器按移动后的字段读取数值并显示单位。`0.1.1` 基线包已在 Mirage 内由 Canopus 管理器加载，跑通两次进入、暂停继续和停用恢复。小米 13 可以按下方步骤做首轮真机试测。[0.1.1 基线包](ride_card_swap-0.1.1.canopus) · [运行证据](../evidence/canopus-readiness/observations.json)
+目标为小米手环 11 国行标准版 `q66cn 4.100.179`。模块把主数据第二项改为实时速度，把速度数据第一项改为里程。原厂渲染器按移动后的字段读取数值并显示单位。`0.1.1` 基线包已在 Mirage 内由 Canopus 管理器加载，跑通两次进入、暂停继续和停用恢复。小米 13 可以按下方步骤做首轮真机试测。[0.1.1 基线包](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) · [运行证据](../evidence/canopus-readiness/observations.json)
 
 ## 0.1.2 首帧优化阶段
 
-阶段版接受字段首次绘制前的记录状态，并将前台检查间隔从 250 毫秒缩到 10 毫秒。原厂管理器成功从 `0.1.1` 升级到 `0.1.2`。完整数据页已提前显示速度，进入时的过渡动画仍可能闪一下里程。[0.1.2 阶段包](ride_card_swap-0.1.2.canopus) · [截图与验证结果](../evidence/ride-start-0.1.2/README.md)
+阶段版接受字段首次绘制前的记录状态，并将前台检查间隔从 250 毫秒缩到 10 毫秒。原厂管理器成功从 `0.1.1` 升级到 `0.1.2`。完整数据页已提前显示速度，进入时的过渡动画仍可能闪一下里程。[0.1.2 阶段包](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) · [截图与验证结果](../evidence/ride-start-0.1.2/README.md)
 
 ## 骑行页面的获取与释放
 
@@ -36,7 +36,7 @@ AstroBox 旧安装文档里的「释放」指传输表盘把模块交给管理�
 
 ## 小米 13 真机试测
 
-1. 在小米运动健康同步已有记录。手环关于页应显示 `4.100.179`，并核对是国行标准版。用小米 13 从官网下载 Android 版 AstroBox，将 `.canopus` 文件原样复制到手机。[AstroBox 安装](https://abox.run/docs/usage/install) · [骑行模块 0.1.1](ride_card_swap-0.1.1.canopus)
+1. 在小米运动健康同步已有记录。手环关于页应显示 `4.100.179`，并核对是国行标准版。用小米 13 从官网下载 Android 版 AstroBox，从 Release 页面的 Assets 下载 `.canopus` 文件并原样复制到手机。[AstroBox 安装](https://abox.run/docs/usage/install) · [骑行模块 0.1.1](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1)
 2. 在 AstroBox 设备列表导入该手环已绑定的小米账号设备，按官方指引完成配对。遇到要求清空数据或恢复出厂的提示时停在该页。连接后，在资源页搜索「Canopus 模块管理器」，安装 `2.1.0`。把手环切到管理器表盘，点「安装 Canopus」或 `Run`，等手环显示安装完成。本轮采用手动激活。[设备连接](https://abox.run/docs/usage/connection) · [管理器安装](https://abox.run/docs/usage/canopus/install)
 3. 在手机 AstroBox 打开「设备 → Canopus 模块 → ＋」，选择 `.canopus` 文件，等队列显示成功。如果加号缺失或客户端提示来源限制，记录具体提示并停在这一步。安装后在手环的 Canopus 管理器「模块」中打开 `ride_card_swap`，选「启用」，正常重启，再用管理器表盘手动激活一次。[模块本地导入](https://abox.run/docs/canopus-dev/release) · [管理器使用](https://abox.run/docs/usage/canopus/manager)
 4. 断开 AstroBox 的设备连接，再确认小米运动健康已连接、手机定位已开启。手环打开「运动 → 户外骑行」，待定位完成。看主数据第二项是否为实时速度，速度数据第一项是否为里程。测一次暂停继续，再结束并重新开始，确认交换仍生效。用一段可保存的骑行核对距离和轨迹同步。手环 11 使用手机 GPS 记录户外轨迹。[小米手环 11 FAQ](https://www.mi.com/global/support/faq/details/KA-731992/)

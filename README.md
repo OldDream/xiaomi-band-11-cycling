@@ -11,7 +11,7 @@
 
 **当前是 `0.1.1` 试测版，目标设备为小米手环 11 国行标准版（`q66cn`），固件 `4.100.179`。** 模块已在 Mirage 模拟器上通过安装、启用、暂停继续和停用恢复测试。以下用小米 13 举例说明安卓真机流程，手机端本地导入、真机骑行和记录同步还待实测。[模拟器实测记录](evidence/canopus-readiness/observations.json)
 
-`0.1.2` 阶段版把交换提前到了页面过渡期间。三次模拟启动的第一张完整数据页都显示速度，动画中仍可短暂看到里程。[0.1.2 阶段包](canopus/ride_card_swap-0.1.2.canopus) · [首帧验证记录](evidence/ride-start-0.1.2/README.md)
+`0.1.2` 阶段版把交换提前到了页面过渡期间。三次模拟启动的第一张完整数据页都显示速度，动画中仍可短暂看到里程。[0.1.2 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) · [首帧验证记录](evidence/ride-start-0.1.2/README.md)
 
 ## 1. 核对手环和手机
 
@@ -24,12 +24,13 @@
 | 要准备的东西 | 从哪里拿 | 用在哪里 |
 | --- | --- | --- |
 | **AstroBox 安卓版**（`.apk`） | [AstroBox 安卓下载与安装页](https://abox.run/docs/usage/install#android) | 安装在手机上，用来连接手环和发送模块 |
-| **骑行模块 `0.1.1`**（`.canopus`） | [ride_card_swap-0.1.1.canopus](canopus/ride_card_swap-0.1.1.canopus) | 先存到手机，之后用 AstroBox 导入手环 |
+| **骑行模块 `0.1.1`**（`.canopus`） | [0.1.1 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) | 按下文步骤试装，用 AstroBox 导入手环 |
+| **骑行模块 `0.1.2`**（`.canopus`） | [0.1.2 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) | 试测进入骑行时提前显示速度，导入步骤相同 |
 | **Canopus 模块管理器** | 连上手环后，在 AstroBox 的资源页搜索 | 安装在手环上，用来启用或停用模块 |
 
 1. **安装 AstroBox。** 用手机浏览器打开上表的 AstroBox 页面，点「下载 Android 版 AstroBox」。下载后到「文件管理 → 下载（Download）」打开 `.apk` 并点「安装」。如果手机弹出「允许安装来自此来源的应用」，按提示进入设置，为打开安装包的浏览器或文件管理器授权，再返回完成安装。[AstroBox 安装图解](https://abox.run/docs/usage/install)
 2. **打开 AstroBox。** 跟着首次启动向导操作。打开手机蓝牙和定位，并按提示允许 AstroBox 使用「附近设备」和「精确位置」。[AstroBox 权限说明](https://abox.run/docs/usage/install)
-3. **把模块存到手机。** 点上表里的模块文件，在 GitHub 文件页点右上方的下载图标（`Download raw file`），保存到手机「下载」文件夹。这个仓库需要访问权限。如果手机上打不开 GitHub 文件页，可以在有权限的电脑上下载，再通过文件传输把原文件保存到手机「下载」。确认文件名是 `ride_card_swap-0.1.1.canopus`，保留 `.canopus` 后缀，留到第 5 步选择。[GitHub 单文件下载说明](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-files-from-github)
+3. **把模块存到手机。** 登录有仓库访问权限的 GitHub 账号，打开上表中对应版本的 Release，在页面底部的 **Assets（附件）** 中点 `ride_card_swap-0.1.1.canopus` 或 `ride_card_swap-0.1.2.canopus`。把文件保存到手机「下载」文件夹，保留 `.canopus` 后缀，留到第 5 步选择。如果手机上打不开 Release 页面，可以用有权限的电脑下载，再把原文件传到手机。[查看全部 Releases](https://github.com/OldDream/xiaomo-band-11-riding/releases)
 
 ## 3. 用 AstroBox 连接手环
 
@@ -46,8 +47,8 @@
 
 ## 5. 把骑行模块传到手环并启用
 
-1. **手机**在 AstroBox 里进入「**设备 → Canopus 模块**」，点右上角「**＋**」。在手机的文件选择器里打开「下载」，选中 `ride_card_swap-0.1.1.canopus`。
-2. 打开 AstroBox 的安装队列，等任务显示成功。如果找不到「＋」，或者出现「仅支持官方源」等来源限制提示，记录提示并停在这里。这个试测包目前放在项目仓库里，管理器发行说明有官方源限制，手机能否直接导入仍待实测。[AstroBox 本地导入说明](https://abox.run/docs/canopus-dev/release) · [管理器发行说明](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
+1. **手机**在 AstroBox 里进入「**设备 → Canopus 模块**」，点右上角「**＋**」。在手机的文件选择器里打开「下载」，选中刚才从 Release 下载的 `.canopus` 文件。
+2. 打开 AstroBox 的安装队列，等任务显示成功。如果找不到「＋」，或者出现「仅支持官方源」等来源限制提示，记录提示并停在这里。管理器发行说明有官方源限制，手机能否直接导入仍待实测。[AstroBox 本地导入说明](https://abox.run/docs/canopus-dev/release) · [管理器发行说明](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
 3. **手环**从表盘上滑打开「Canopus 管理器」，点「模块 → `ride_card_swap`」，向下滑到「**启用**」，点下并确认。
 4. 在**手环**上打开「设置 → 系统 → 重启」。重启后切回 Canopus 表盘，再点一次「安装 Canopus」或「Run」，等激活完成。**以后每次手环重启，都要用这个表盘再激活一次。** 可以保留它，平时用自己喜欢的表盘。[管理器启用与重启说明](https://abox.run/docs/usage/canopus/install) · [小米官方重启说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
 
@@ -68,7 +69,7 @@
 
 | 看到的情况 | 先检查什么 |
 | --- | --- |
-| GitHub 显示 `404` | 确认已登录有仓库访问权限的账号，或向项目维护者获取原始 `.canopus` 文件。 |
+| Release 页面显示 `404` | 登录有仓库访问权限的 GitHub 账号，或向项目维护者获取原始 `.canopus` 文件。 |
 | AstroBox 找不到手环 | 检查小米账号是否和小米运动健康一致，并确认手机蓝牙、定位和 AstroBox 的「附近设备」权限已开启。 |
 | 模块装好了，骑行第一页还是里程 | 确认进入的是「户外骑行」，检查模块是否已启用，以及重启后是否重新激活了 Canopus 管理器。 |
 | 速度和距离一直为零，或运动记录没有轨迹 | 检查小米运动健康是否已连上手环、手机定位和精确位置权限是否开启，并带手机到开阔处等定位完成。 |
