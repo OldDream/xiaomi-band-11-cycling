@@ -8,7 +8,7 @@
 
 ## 安装与停用
 
-通过 AstroBox 的「设备 → Canopus 模块 → ＋」导入试测包。在手环的 Canopus 管理器启用 `ride_end_prompt`，重启手环后使用 Canopus 表盘重新激活。恢复原厂时，在管理器禁用这个模块后重启。实时速度模块有独立的开关。[项目安装说明](../../README.md#安装与使用)
+在 Canopus 管理器里选择 `ride_end_prompt`。连接、导入、激活及停用步骤见项目首页。[安装与使用](../../README.md#安装与使用) · [停用与恢复](../../README.md#停用与恢复)
 
 ## Mirage 验证
 

@@ -1,79 +1,91 @@
-# 小米手环 11 户外骑行实时速度模块
+# 小米手环 11 户外骑行模块
 
-开始户外骑行后，抬腕就能在计时下方看到实时速度。想看里程，向上滑一屏即可。
+这两个 Canopus 模块分别调整骑行数据页和运动结束提醒。可以只安装其中一个，也可以同时启用。
+
+**适用设备为小米手环 11 国行标准版（`q66cn`），固件 `4.100.179`。** 下文使用安卓手机安装。两个模块均已在实体手环上确认可用。
+
+## 模块一览
+
+| 模块 | 功能 | 安装包 |
+| --- | --- | --- |
+| **实时速度** `ride_card_swap` | 开始户外骑行后，计时下方直接显示实时速度。向上滑一屏看里程。 | [0.1.3 正式版（.canopus）](https://github.com/OldDream/xiaomo-band-11-riding/releases/download/v0.1.3/ride_card_swap-0.1.3.canopus) |
+| **结束提醒大按钮** `ride_end_prompt` | 放大「结束运动／暂停／忽略」三个按钮，隐藏重复标题和自行车图标，保留问句。此模块适用于简体中文界面。 | [0.1.0 仓库安装包（.canopus）](canopus/ride_end_reminder/ride_end_prompt-0.1.0.canopus) |
+
+| 实时速度 · 骑行首页 | 实时速度 · 上滑一屏 | 结束提醒大按钮 |
+| :---: | :---: | :---: |
+| <img src="evidence/canopus-readiness/arm-active-main.png" width="120" alt="计时下方显示实时速度"> | <img src="evidence/canopus-readiness/arm-active-speed.png" width="120" alt="页面顶部显示里程，单位为米"> | <img src="evidence/ride-end-reminder.png" width="120" alt="结束运动、暂停和忽略三个全宽按钮"> |
+
+截图来自 Mirage。模拟时未连接手机，实时速度和里程显示为 0。
 
 ## 安装与使用
 
-**适用设备为小米手环 11 国行标准版，固件 `4.100.179`，安装需要安卓手机。** 当前提供 **0.1.3 正式版**，已在实体手环上确认可用。
+### 1. 核对设备并准备文件
 
-[下载骑行模块 0.1.3（.canopus）](https://github.com/OldDream/xiaomo-band-11-riding/releases/download/v0.1.3/ride_card_swap-0.1.3.canopus) · [下载 AstroBox 安卓版](https://abox.run/docs/usage/install#android)
-
-### 1. 核对设备并准备安装
-
-1. 在手环上打开「设置 → 关于」，确认固件是 **`4.100.179`**，并用包装或订单核对手环是**国行标准版**。型号或固件版本不一致时，先停在这一步。
-2. 在手机上打开「小米运动健康」，确认手环已连接，并等已有运动记录同步完成。首次配对可在 App 里登录小米账号，再进入「设备 → 添加设备」。[小米官方使用说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
-3. 用上方链接下载 AstroBox 安卓版，在手机的「文件管理 → 下载」中打开 `.apk` 安装。如果系统询问是否允许从此来源安装，按提示授权后继续。首次打开 AstroBox 时，开启蓝牙和定位，并允许「附近设备」和「精确位置」权限。[AstroBox 安卓安装与系统要求](https://abox.run/docs/usage/install#android)
-4. 下载骑行模块，把 `ride_card_swap-0.1.3.canopus` 保存在手机上，保留 `.canopus` 后缀。如果直链打不开，可从发布页底部的「Assets（附件）」下载同一个文件。[0.1.3 发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3)
+1. 在手环上打开「设置 → 关于」，确认固件为 **`4.100.179`**。用包装或订单确认手环是国行标准版。型号或固件版本不一致时，先停在这一步。
+2. 在手机上打开小米运动健康，确认手环已连接，并等已有运动记录同步完成。首次配对可登录小米账号，再进入「设备 → 添加设备」。[小米官方使用说明](https://www.mi.com/tw/support/faq/details/KA-732433/)
+3. 下载 AstroBox 安卓版，在手机「文件管理 → 下载」中打开 `.apk` 安装。若系统询问是否允许从此来源安装，按提示授权。首次打开时开启蓝牙和定位，授予「附近设备」和「精确位置」权限。[AstroBox 安卓安装与系统要求](https://abox.run/docs/usage/install#android)
+4. 从[模块一览](#模块一览)下载所需的安装包，把文件保存在手机上，并保留 `.canopus` 后缀。安装两个模块时准备两个文件。
 
 ### 2. 在 AstroBox 连接手环
 
-1. 打开 AstroBox 的「设备」页，点上方的切换设备按钮，再点「导入设备」。用**小米运动健康绑定手环时使用的同一个小米账号**登录。
-2. 在手环的「设置」中找到「连接新手机」，按提示确认。回到 AstroBox 的设备列表选择手环，在手环和手机上确认蓝牙配对。
+1. 打开 AstroBox 的「设备」页，点上方的切换设备按钮，再点「导入设备」。使用绑定手环时的小米账号登录。
+2. 在手环的「设置」中找到「连接新手机」，按提示确认。回到 AstroBox 选择手环，在手机和手环上确认蓝牙配对。
 3. 等 AstroBox 显示已连接。若界面要求清空数据或恢复出厂，先停在该页。[AstroBox 设备连接图解](https://abox.run/docs/usage/connection)
 
-### 3. 安装并激活 Canopus 模块管理器
+### 3. 安装并激活 Canopus 管理器
 
-1. 在手机 AstroBox 的「资源」页搜索「**Canopus 模块管理器**」，打开详情页下载安装。[管理器安装图解](https://abox.run/docs/usage/canopus/install)
-2. 回到手环表盘，长按表盘并滑动，找到并切换到 **Canopus** 表盘。
-3. 点「**安装 Canopus**」或「**Run**」。等激活完成后，从表盘上滑，确认应用列表里能打开「Canopus 管理器」。[管理器使用说明](https://abox.run/docs/usage/canopus/manager)
+1. 在 AstroBox 的「资源」页搜索「**Canopus 模块管理器**」，打开详情页下载安装。[管理器安装图解](https://abox.run/docs/usage/canopus/install)
+2. 在手环上长按表盘，滑动并切换到 **Canopus** 表盘。点「**安装 Canopus**」或「**Run**」，等激活完成。
+3. 从表盘上滑，确认能从应用列表打开「Canopus 管理器」。[管理器使用说明](https://abox.run/docs/usage/canopus/manager)
 
-### 4. 导入并启用骑行模块
+### 4. 导入并启用所选模块
 
-1. 在手机 AstroBox 进入「**设备 → Canopus 模块**」，点右上角的「**＋**」，选择下载好的 `.canopus` 文件。在安装队列中确认任务成功。如果没有「＋」或提示「仅支持官方源」，先停在这一步。[AstroBox 本地导入说明](https://abox.run/docs/canopus-dev/release#真机测试)
-2. 在手环上打开「**Canopus 管理器 → 模块 → ride_card_swap**」，下滑点「**启用**」并确认。
-3. 在手环上打开「设置 → 系统 → 重启」。重启后切到 Canopus 表盘，再点一次「安装 Canopus」或「Run」。**以后每次手环重启，都要用 Canopus 表盘重新激活。** 激活后可以切回平时使用的表盘。[管理器启用与重启说明](https://abox.run/docs/usage/canopus/install)
+1. 在 AstroBox 进入「**设备 → Canopus 模块 → ＋**」，选择下载好的 `.canopus` 文件，然后在安装队列确认导入成功。若没有「＋」或提示「仅支持官方源」，先停在这一步。[AstroBox 本地导入说明](https://abox.run/docs/canopus-dev/release#真机测试)
+2. 在手环打开「**Canopus 管理器 → 模块**」，按[模块一览](#模块一览)找到对应的模块 ID，进入后点「**启用**」。安装两个模块时分别启用。
+3. 在「设置 → 系统 → 重启」重启手环，切回 Canopus 表盘，再点一次「安装 Canopus」或「Run」。**每次重启都需要这一步。** 激活后可以切回常用表盘。[管理器启用与重启说明](https://abox.run/docs/usage/canopus/install)
 
-### 5. 开始骑行并确认效果
+### 5. 开始骑行并检查效果
 
-1. 在 AstroBox 断开手环，保持手机蓝牙开启。打开小米运动健康，确认手环已连接，并允许小米运动健康使用精确位置。骑行时带上手机，手环会借用手机定位记录轨迹。[小米官方定位说明](https://www.mi.com/ng/support/faq/details/KA-731992/)
-2. 在手环上打开「运动 → 户外骑行」，到户外等定位完成后点「GO」。计时下方应显示「**实时速度（km/h）**」，向上滑一屏后，页面顶部应显示「**里程（米）**」。刚开始或原地停着时，可以用标签和单位确认位置。
-3. 要暂停或结束骑行，向右滑到操作页。点绿色按钮可暂停或继续，长按红色按钮可结束。骑完后打开小米运动健康，等记录同步后可查看距离和轨迹。骑行距离过短时，手环可能无法保存该次记录。
+在 AstroBox 断开手环，保持手机蓝牙开启。打开小米运动健康，确认手环已连接并允许使用精确位置。骑行时带上手机，手环会借用手机定位记录户外轨迹。打开手环的「**运动 → 户外骑行**」，等定位完成后点「GO」。[小米官方定位说明](https://www.mi.com/ng/support/faq/details/KA-731992/)
 
-### 停用模块，恢复原厂显示
+| 模块 | 生效时的表现 |
+| --- | --- |
+| **实时速度** | 计时下方显示「实时速度（km/h）」，上滑一屏后在顶部看到「里程（米）」。静止时可看标签和单位确认位置。 |
+| **结束提醒大按钮** | 骑行中停下来，等原厂的「结束运动／暂停／忽略」提醒出现。问句下方是三个横贯屏幕的直角按钮，每个高 122 像素。「结束运动」用黄字，「暂停」用蓝灰底，「忽略」用浅绿底。看到「立即结束」和倒计时则是另一版提醒。 |
 
-如果你不想继续使用这个模块，想恢复手环原来的数据显示顺序，请按以下步骤停用模块。
+骑行时也可以右滑到原厂操作页，点绿色按钮暂停或继续，长按红色按钮结束。骑完后可在小米运动健康查看已同步的距离和轨迹。骑行距离过短时，手环可能无法保存记录。
 
-1. 在手环上打开「Canopus 管理器 → 模块 → ride_card_swap」，下滑点「**禁用**」并确认。以后都不用时，也可以在同一页点「移除」。
-2. 重启手环，用 Canopus 表盘重新激活管理器。再次进入户外骑行时，计时下方应显示**里程**，向上滑一屏后可查看**实时速度**。[管理器停用说明](https://abox.run/docs/usage/canopus/manager)
+## 停用与恢复
 
-### 常见问题
+1. 在「**Canopus 管理器 → 模块**」中选择要停用的模块，点「**禁用**」并确认。以后都不用时，也可以点「移除」。
+2. 重启手环，再用 Canopus 表盘重新激活管理器。两个模块独立控制，只需禁用想恢复的那一个。[管理器停用说明](https://abox.run/docs/usage/canopus/manager)
+
+| 停用的模块 | 恢复后的原厂表现 |
+| --- | --- |
+| **实时速度** | 计时下方显示里程，实时速度在上滑后的页面。 |
+| **结束提醒大按钮** | 「结束运动／暂停／忽略」提醒恢复自行车图标和标题，按钮恢复为 148 × 72 像素的圆角样式。 |
+
+## 常见问题
 
 | 遇到的问题 | 可以检查什么 |
 | --- | --- |
-| 下载链接打不开 | 从发布页的「Assets（附件）」下载 `.canopus` 文件。[查看全部发布版本](https://github.com/OldDream/xiaomo-band-11-riding/releases) |
-| AstroBox 找不到手环 | 核对小米账号，并确认手机蓝牙、定位和 AstroBox 的「附近设备」权限已开启。 |
-| 骑行第一页还是里程 | 确认进入的是「户外骑行」，模块已启用，手环重启后也已从 Canopus 表盘重新激活。 |
-| 速度和里程一直是零，或骑行记录没有轨迹 | 确认手环已连上小米运动健康，手机已开启定位和精确位置权限。带上手机到开阔处等定位完成。 |
-| 启用后手环界面异常 | 在「设置 → 系统 → 重启」重启手环，暂缓重新激活 Canopus。如果屏幕无法操作，可按小米官方说明，在 5 秒内快速连接和断开充电线 10 次以强制重启。[小米官方重启说明](https://www.mi.com/tw/support/faq/details/KA-732433/) |
+| 找不到安装包下载入口 | 实时速度安装包在发布页的附件里。结束提醒安装包可在仓库文件页下载原始文件。[实时速度发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [结束提醒安装包](canopus/ride_end_reminder/ride_end_prompt-0.1.0.canopus) |
+| AstroBox 找不到手环 | 核对小米账号，确认手机蓝牙、定位及 AstroBox 的「附近设备」权限已开启。 |
+| 模块显示启用，界面仍和原厂一样 | 确认进入的是「户外骑行」，重启后已经用 Canopus 表盘重新激活。检查大按钮时，还要核对手环语言和提醒的三个按钮文案。 |
+| 速度和里程一直是 0，或者没有骑行轨迹 | 确认手环已连接小米运动健康，手机已开启定位并授予精确位置权限。带上手机，到开阔处等定位完成。 |
+| 启用后手环界面异常 | 在「设置 → 系统 → 重启」重启手环，暂缓重新激活 Canopus。屏幕无法操作时，小米提供的强制重启方式是在 5 秒内快速连接和断开充电线 10 次。[小米官方重启说明](https://www.mi.com/tw/support/faq/details/KA-732433/) |
 
-## 发布记录
+## 版本记录
 
-| 版本 | 更新内容 |
-| --- | --- |
-| 0.1.3 正式版 | 提前到骑行倒计时「1」淡出时显示实时速度。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) |
-| 0.1.2 试测版 | 第一张完整数据页已显示实时速度，进入动画中仍可能短暂显示里程。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) |
-| 0.1.1 试测版 | 首次发布，户外骑行首页显示实时速度，上滑一屏查看里程。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) |
+| 模块 | 版本 | 更新 |
+| --- | --- | --- |
+| 实时速度 | 0.1.3 正式版 | 骑行倒计时「1」淡出时即可显示实时速度。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) |
+| 实时速度 | 0.1.2 试测版 | 第一张完整数据页已显示速度，过渡动画中仍可能短暂显示里程。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) |
+| 实时速度 | 0.1.1 试测版 | 首次实现实时速度与里程位置互换。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) |
+| 结束提醒大按钮 | 0.1.0 | 首次提供独立安装包，已通过真机试测。[源码与验证记录](canopus/ride_end_reminder/README.md) |
 
 ## 开发者信息
 
-- [模块源码与构建说明](canopus/README.md)
-- [固件分析与研究记录](evidence/research.md)
-- [0.1.3 首次绘制验证](evidence/ride-start-0.1.3/README.md) · [0.1.2 首帧验证](evidence/ride-start-0.1.2/README.md) · [0.1.1 安装与停用验证](evidence/canopus-readiness/observations.json)
-
-目标设备为 `q66cn`，固件为 `4.100.179`。Mirage 测试使用 Canopus 管理器 `2.1.0`，已覆盖安装、启用、进入骑行、暂停继续及停用恢复。管理器发行清单标注了官方源限制。[管理器 2.1.0 发行清单](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
-
-下图为 Mirage 中启用模块后的页面。模拟时未连接手机，速度和里程显示为 0。
-
-| 骑行主数据页 | 上滑一屏后 |
-| :---: | :---: |
-| <img src="evidence/canopus-readiness/arm-active-main.png" width="140" alt="计时下方显示实时速度"> | <img src="evidence/canopus-readiness/arm-active-speed.png" width="140" alt="页面顶部显示里程，单位为米"> |
+- [实时速度的源码与构建说明](canopus/README.md) · [0.1.3 首次绘制验证](evidence/ride-start-0.1.3/README.md) · [0.1.2 首帧验证](evidence/ride-start-0.1.2/README.md) · [0.1.1 安装与停用验证](evidence/canopus-readiness/observations.json)
+- [结束提醒大按钮的源码、构建与 Mirage 验证](canopus/ride_end_reminder/README.md)
+- [固件分析与研究记录](evidence/research.md) · [Canopus 管理器 2.1.0 发行清单](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
