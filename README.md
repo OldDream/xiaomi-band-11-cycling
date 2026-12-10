@@ -13,7 +13,7 @@
 
 `0.1.2` 阶段版把交换提前到了页面过渡期间。三次模拟启动的第一张完整数据页都显示速度，动画中仍可短暂看到里程。[0.1.2 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) · [首帧验证记录](evidence/ride-start-0.1.2/README.md)
 
-`0.1.3` 试测包已接入首次绘制事件。两次 Mirage 启动中，倒计时「1」淡出时已显示实时速度，速度数据页、暂停继续和再次进入通过。包可按第 5 步从手机本地导入，实体手环表现待试测。[0.1.3 文件](canopus/ride_card_swap-0.1.3.canopus) · [首绘验证记录](evidence/ride-start-0.1.3/README.md)
+`0.1.3` 试测包已接入首次绘制事件。两次 Mirage 启动中，倒计时「1」淡出时已显示实时速度，速度数据页、暂停继续和再次进入通过。包可按第 5 步从手机本地导入，实体手环表现待试测。[0.1.3 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [首绘验证记录](evidence/ride-start-0.1.3/README.md)
 
 ## 1. 核对手环和手机
 
@@ -26,13 +26,14 @@
 | 要准备的东西 | 从哪里拿 | 用在哪里 |
 | --- | --- | --- |
 | **AstroBox 安卓版**（`.apk`） | [AstroBox 安卓下载与安装页](https://abox.run/docs/usage/install#android) | 安装在手机上，用来连接手环和发送模块 |
+| **骑行模块 `0.1.3`**（`.canopus`） | [0.1.3 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) | 当前试测版，在首次绘制前交换实时速度和里程 |
 | **骑行模块 `0.1.1`**（`.canopus`） | [0.1.1 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) | 按下文步骤试装，用 AstroBox 导入手环 |
 | **骑行模块 `0.1.2`**（`.canopus`） | [0.1.2 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) | 试测进入骑行时提前显示速度，导入步骤相同 |
 | **Canopus 模块管理器** | 连上手环后，在 AstroBox 的资源页搜索 | 安装在手环上，用来启用或停用模块 |
 
 1. **安装 AstroBox。** 用手机浏览器打开上表的 AstroBox 页面，点「下载 Android 版 AstroBox」。下载后到「文件管理 → 下载（Download）」打开 `.apk` 并点「安装」。如果手机弹出「允许安装来自此来源的应用」，按提示进入设置，为打开安装包的浏览器或文件管理器授权，再返回完成安装。[AstroBox 安装图解](https://abox.run/docs/usage/install)
 2. **打开 AstroBox。** 跟着首次启动向导操作。打开手机蓝牙和定位，并按提示允许 AstroBox 使用「附近设备」和「精确位置」。[AstroBox 权限说明](https://abox.run/docs/usage/install)
-3. **把模块存到手机。** 打开上表中对应版本的 Release，在页面底部的 **Assets（附件）** 中点 `ride_card_swap-0.1.1.canopus` 或 `ride_card_swap-0.1.2.canopus`。把文件保存到手机「下载」文件夹，保留 `.canopus` 后缀，留到第 5 步选择。如果手机上打不开 Release 页面，可以用电脑下载，再把原文件传到手机。[查看全部 Releases](https://github.com/OldDream/xiaomo-band-11-riding/releases)
+3. **把模块存到手机。** 打开 `0.1.3` 的 Release，在页面底部的 **Assets（附件）** 中点 `ride_card_swap-0.1.3.canopus`。试装早期版本时，从对应 Release 下载同版本的 `.canopus` 文件。把文件保存到手机「下载」文件夹，保留 `.canopus` 后缀，留到第 5 步选择。如果手机上打不开 Release 页面，可以用电脑下载，再把原文件传到手机。[查看全部 Releases](https://github.com/OldDream/xiaomo-band-11-riding/releases)
 
 ## 3. 用 AstroBox 连接手环
 
