@@ -76,7 +76,12 @@
   },
   "upgrade_from_0_1_3": "pass",
   "power_measurement": false,
-  "physical_band_tested": false,
+  "physical_band_tested": true,
+  "physical_band_verification": {
+    "date": "2026-12-10",
+    "source": "user_confirmation",
+    "result": "running_successfully"
+  },
   "source_sha256": {
     "canopus/Canopus.toml": "6d82157d921aff9e2f08c8bb193d4d5fef24f28fcc8bec2b1eb566929cc61561",
     "canopus/ride_cards.c": "420063c7235cc617ae63fd3063f5db3f2c40570c787b862ee794f2941b8a4346",
