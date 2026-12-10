@@ -1,6 +1,7 @@
-"""Run the cycling module regression test with ASan and UBSan on the host."""
+"""Run both cycling modules with ASan and UBSan on the host."""
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -22,16 +23,26 @@ def main():
         module / "ride_page_179.c",
         module / "ride_cards.c",
     ]
+    suites = [
+        ("host_module", "RIDE179_HOST", sources),
+        ("host_reminder", "RIDE_REMINDER_HOST", [
+            module / "tests" / "host_reminder.c",
+            module / "ride_end_reminder" / "ride_end_reminder.c",
+        ]),
+    ]
     with TemporaryDirectory(prefix="ride-canopus-test-") as directory:
-        executable = Path(directory) / "host_module"
-        command = [
-            "clang", "-g", "-O1", "-Wall", "-Wextra", "-Werror",
-            "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-            "-DRIDE179_HOST", f"-I{include}", f"-I{module}",
-            *map(str, sources), "-o", str(executable),
-        ]
-        subprocess.run(command, check=True)
-        subprocess.run([str(executable)], check=True)
+        for name, define, suite_sources in suites:
+            executable = Path(directory) / name
+            command = [
+                os.environ.get("HOST_CC", "clang"), "-g", "-O1", "-Wall", "-Wextra", "-Werror",
+                "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                f"-D{define}", f"-I{include}", f"-I{module}",
+                f"-I{module / 'ride_end_reminder'}", f"-I{module / 'tests'}",
+                *map(str, suite_sources), "-o", str(executable),
+            ]
+            print(f"Running {name} (ASan + UBSan)", flush=True)
+            subprocess.run(command, check=True)
+            subprocess.run([str(executable)], check=True)
 
 
 if __name__ == "__main__":

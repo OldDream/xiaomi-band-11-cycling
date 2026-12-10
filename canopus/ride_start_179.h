@@ -4,7 +4,9 @@
 #include "canopus_services.h"
 #include "ride_page_179.h"
 
-int32_t ride_start_prepare_179(const struct ride_memory *memory);
+bool ride_start_degraded_179(void);
+int32_t ride_start_prepare_179(const struct canopus_context_v1 *ctx,
+                                const struct ride_memory *memory);
 int32_t ride_start_activate_179(const struct canopus_context_v1 *ctx,
                                 const struct ride_memory *memory,
                                 void (*swap)(void));

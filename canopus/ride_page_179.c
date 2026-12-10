@@ -9,8 +9,21 @@ enum {
     PROVIDER_DRAW_OFFSET = 8,
     PARAMETERS_OFFSET = 0x3c,
     LAYOUT_OFFSET = 0x20,
-    CARDS_OFFSET = 69
+    CARDS_OFFSET = 69,
+    FULL_AUDIT_TICKS = 16
 };
+
+/* Cache only numeric identities; never retain a heap pointer for dereference.
+ * Every call resolves the live page again. Full validation remains mandatory
+ * before writes; an unchanged swapped page gets an audit every four seconds. */
+static uint32_t checked_address;
+static unsigned audit_ticks;
+
+void ride_page_reset_179(void)
+{
+    checked_address = 0;
+    audit_ticks = 0;
+}
 
 static uint32_t word(const struct ride_memory *memory, uint32_t address)
 {
@@ -81,6 +94,11 @@ bool ride_page_replace_provider_draw_179(const struct ride_memory *memory, uint3
                                    expected, replacement);
 }
 
+bool ride_page_present_179(const struct ride_memory *memory)
+{
+    return word(memory, SPORTS_VIEW_ROOT) != 0;
+}
+
 bool ride_page_is_outdoor_179(const struct ride_memory *memory)
 {
     return word(memory, SPORTS_VIEW_KIND) == OUTDOOR_RIDE_VIEW;
@@ -110,9 +128,17 @@ enum ride_cards_result ride_page_swap_179(const struct ride_memory *memory)
 {
     uint32_t address = locate(memory);
     if (address == 0) {
+        ride_page_reset_179();
         return RIDE_CARDS_NOT_FOUND;
     }
 
+    if (address == checked_address &&
+        word(memory, address + RIDE_MAIN_METRIC_OFFSET) == RIDE_INSTANT_SPEED_METRIC &&
+        word(memory, address + RIDE_SPEED_METRIC_OFFSET) == RIDE_DISTANCE_METRIC &&
+        ++audit_ticks < FULL_AUDIT_TICKS) {
+        return RIDE_CARDS_ALREADY_SET;
+    }
+    ride_page_reset_179();
     uint8_t cards[RIDE_CARDS_SIZE];
     if (!memory->read(memory->cookie, address, cards, sizeof(cards))) {
         return RIDE_CARDS_INCOMPATIBLE;
@@ -121,6 +147,9 @@ enum ride_cards_result ride_page_swap_179(const struct ride_memory *memory)
     uint8_t old_speed = cards[RIDE_SPEED_METRIC_OFFSET];
     enum ride_cards_result change = ride_cards_set_swapped(cards, sizeof(cards), true);
     if (change != RIDE_CARDS_UPDATED) {
+        if (change == RIDE_CARDS_ALREADY_SET) {
+            checked_address = address;
+        }
         return change;
     }
 
@@ -130,5 +159,6 @@ enum ride_cards_result ride_page_swap_179(const struct ride_memory *memory)
         return RIDE_CARDS_INCOMPATIBLE;
     }
 
+    checked_address = address;
     return RIDE_CARDS_UPDATED;
 }

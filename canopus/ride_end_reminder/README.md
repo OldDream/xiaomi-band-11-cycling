@@ -1,16 +1,26 @@
 # 户外骑行结束提醒
 
-[0.1.0 正式版安装包](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.0/ride_end_prompt-0.1.0.canopus) 适用于小米手环 11 国行标准版 `q66cn`、固件 `4.100.179`、简体中文，已在实体手环上确认可用。模块在 Canopus 管理器里显示为 `ride_end_prompt`，可与实时速度模块 `ride_card_swap` 同时启用，也可单独停用。
+适用于小米手环 11 国行标准版（`q66cn`，固件 `4.100.179`）的简体中文界面。`0.1.1` 正式版已通过实体手环测试。模块在 Canopus 管理器里显示为 `ride_end_prompt`，可与实时速度模块 `ride_card_swap` 同时启用，也可单独停用。[下载 0.1.1](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.1/ride_end_prompt-0.1.1.canopus)
 
 它调整户外骑行中的「结束运动 / 暂停 / 忽略」这一版提醒。隐藏自行车图标和重复标题，保留两行问句。按钮为 212 × 122 像素的全宽直角，间距 8 像素，原文和点击处理由固件提供。
 
 ![Mirage 中应用新布局的骑行提醒](../../evidence/ride-end-reminder.png)
+
+## 0.1.1 正式版
+
+版本码为 3，可从 `0.1.0` 直接升级。每个前台定时周期先检查运动类型和当前提醒。首次检测到目标提醒时即投递布局任务，放大后每四个周期复核一次。若原厂在两个采样点之间关闭并在同一地址重建弹窗，新布局可在随后四个周期内被发现，按定时配置约为 120 毫秒，另加 UI 调度时间。
+
+宿主回归覆盖原厂和放大布局中的按钮热区，分别核对「结束运动」「暂停」「忽略」对应的原厂动作。[宿主测试](../tests/host_reminder.c)
+
+Mirage 已从 `0.1.0` 原位升级，并与实时速度 `0.1.5` 同时激活。宿主测试中，布局稳定后的 1,000 个周期只向界面线程投递了 250 次检查任务，没有重复写入布局。切换到其他运动后，投递次数为零。安装包 SHA-256 为 `ff89ac0eadba594d15535ca4ce7dbf0ddb4978a5aff97f6f5bcf028f6c9903f6`。
 
 ## 安装与停用
 
 在 Canopus 管理器里选择 `ride_end_prompt`。连接、导入、激活及停用步骤见项目首页。[安装与使用](../../README.md#安装与使用) · [停用与恢复](../../README.md#停用与恢复)
 
 ## Mirage 验证
+
+以下按钮实测记录对应 `0.1.0`。
 
 - 使用 `4.100.179` 原厂固件和 Canopus 管理器 2.1.0 安装 ARM 包，确认两个模块都处于激活状态。
 - 模拟开始户外骑行，在 UI 线程调用原厂提醒入口，验证图标和标题隐藏、原文保留、颜色和三个原生按钮的尺寸。以原厂按钮左边界外的横坐标 16 分别点按三行，确认命中各自的原厂回调。
@@ -22,12 +32,6 @@ Mirage 测试通过原厂入口触发提醒。之后补做了真机试测，确�
 
 ## 构建
 
-使用 Canopus CLI 0.2.1 和固定 SDK 提交 `252548fe0f79a9ef119db59c890aa61d4b2aac13`，在独立构建目录运行以下命令。源码和清单位于本目录。
+两个模块使用相同的构建和宿主测试入口。[重建安装包](../README.md#重建安装包) · [运行宿主回归](../README.md#宿主回归测试)
 
-```sh
-canopus build --target xiaomi-band-11-4.100.179
-canopus package
-canopus package verify dist/ride_end_prompt-0.1.0.canopus
-```
-
-安装包 SHA-256 为 `b8e3e0830eba74d302bbef605ea724f11ea3ce1fa76b350bcb9c0c82f6724fe2`。
+`0.1.0` 正式包 SHA-256 为 `b8e3e0830eba74d302bbef605ea724f11ea3ce1fa76b350bcb9c0c82f6724fe2`。

@@ -1,6 +1,14 @@
 # Canopus 实时速度模块
 
-目标为小米手环 11 国行标准版 `q66cn 4.100.179`。模块把主数据第二项改为实时速度，把速度数据第一项改为里程。原厂渲染器按移动后的字段读取数值并显示单位。`0.1.4` 正式版已在实体手环上确认运行成功。安装和停用步骤见项目首页。[安装与使用](../README.md#安装与使用) · [0.1.4 验证记录](../evidence/ride-start-0.1.4/README.md)
+在小米手环 11 国行标准版（`q66cn`，固件 `4.100.179`）开始户外骑行后，计时下方显示实时速度，上滑一屏显示里程。原厂渲染器按移动后的字段读取数值并显示单位。`0.1.5` 正式版已通过实体手环测试。[下载 0.1.5](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/v0.1.5/ride_card_swap-0.1.5.canopus) · [安装与使用](../README.md#安装与使用)
+
+## 0.1.5 正式版
+
+版本码为 6，可从 `0.1.4` 直接升级。过期的绘制事件会继续转发，随后有效的首次绘制仍能及时交换速度和里程。若管理器确认共享页面回调已被占用，模块保留原回调，改用定时检查。状态页会同时显示最近一次交换结果和兜底提示。
+
+在已经交换的页面上，每个 250 毫秒周期重新定位当前卡片表并核对两个字段，每 16 个有效周期完整校验一次。字段回到原厂顺序时会立即进入完整校验。骑行数据页关闭后，模块停止向界面线程投递检查任务。
+
+Mirage 已从 `0.1.4` 原位升级，并与大按钮 `0.1.1` 同时激活。连续两次骑行的首个可辨认数据画面都显示实时速度，第二页显示里程，暂停、继续和结束均通过。单独停用实时速度并重启后，两页恢复原厂顺序，大按钮仍处于激活状态。安装包 SHA-256 为 `14c21636327f5f455c9e1fa925ca67686a49414ace2a9ec18caa4a4c8caceb4d`。
 
 ## 0.1.2 首帧优化阶段
 
@@ -48,7 +56,7 @@ AstroBox 旧安装文档里的「释放」指传输表盘把模块交给管理�
 
 ## 真机回归步骤
 
-1. 在小米运动健康同步已有记录。手环关于页应显示 `4.100.179`，并核对是国行标准版。用安卓手机下载 AstroBox 和需要验证的 `.canopus` 文件。首页下载链接对应已验证的 `0.1.4` 正式版，各版本的验证范围见对应记录。[安装与使用](../README.md#安装与使用)
+1. 在小米运动健康同步已有记录。手环关于页应显示 `4.100.179`，并核对是国行标准版。用安卓手机下载 AstroBox 和项目首页提供的 `.canopus` 正式包。[安装与使用](../README.md#安装与使用)
 2. 在 AstroBox 设备列表导入该手环已绑定的小米账号设备，按官方指引完成配对。遇到要求清空数据或恢复出厂的提示时停在该页。连接后，在资源页搜索「Canopus 模块管理器」，安装 `2.1.0`。把手环切到管理器表盘，点「安装 Canopus」或 `Run`，等手环显示安装完成。本轮采用手动激活。[设备连接](https://abox.run/docs/usage/connection) · [管理器安装](https://abox.run/docs/usage/canopus/install)
 3. 在手机 AstroBox 打开「设备 → Canopus 模块 → ＋」，选择 `.canopus` 文件，等队列显示成功。如果加号缺失或客户端提示来源限制，记录具体提示并停在这一步。安装后在手环的 Canopus 管理器「模块」中打开 `ride_card_swap`，选「启用」，正常重启，再用管理器表盘手动激活一次。[模块本地导入](https://abox.run/docs/canopus-dev/release) · [管理器使用](https://abox.run/docs/usage/canopus/manager)
 4. 断开 AstroBox 的设备连接，再确认小米运动健康已连接、手机定位已开启。手环打开「运动 → 户外骑行」，待定位完成。看主数据第二项是否为实时速度，速度数据第一项是否为里程。测一次暂停继续，再结束并重新开始，确认交换仍生效。用一段可保存的骑行核对距离和轨迹同步。手环 11 使用手机 GPS 记录户外轨迹。[小米手环 11 FAQ](https://www.mi.com/global/support/faq/details/KA-731992/)
@@ -58,15 +66,13 @@ AstroBox 旧安装文档里的「释放」指传输表盘把模块交给管理�
 
 ## 重建安装包
 
-源码来自本目录。使用 Canopus `252548fe0f79a9ef119db59c890aa61d4b2aac13` 的 SDK 和 CLI 0.2.1、Apple Clang 21.0.0 和 LLD 22.1.2。本轮 LLD 来自 Rust 1.95.0 工具链。将 [Canopus.toml](Canopus.toml) 和本目录的 `.c`、`.h` 文件复制到工作区的构建目录，进入该目录，由已配置的 `CANOPUS_ROOT` 指向上述 Canopus 源码，再执行以下命令。
+从仓库根目录运行下列命令。`CANOPUS_ROOT` 指向已检出固定提交的 Canopus Git 仓库。也可以用 `--sdk-archive /path/to/canopus.tar.gz` 传入该提交的原始源码归档。脚本在临时目录构建两个模块，并核对清单中的 SDK 提交、固件目标、版本码和产物摘要。[SDK 提交与归档摘要](../sources.json) · [构建脚本](../scripts/build_canopus.py)
 
 ```sh
-canopus build --target xiaomi-band-11-4.100.179
-canopus package
-canopus package verify dist/ride_card_swap-0.1.4.canopus
+python3 scripts/build_canopus.py --sdk "$CANOPUS_ROOT" --output work/device-packages
 ```
 
-各版本的文件与各自在 Mirage 中测试的包逐字节一致。[0.1.1 编译输入和包摘要](../evidence/canopus-readiness/observations.json) · [0.1.2 包摘要](../evidence/ride-start-0.1.2/README.md) · [0.1.3 包摘要](../evidence/ride-start-0.1.3/observations.json) · [0.1.4 包摘要与验证结果](../evidence/ride-start-0.1.4/observations.json)
+本次工具链为 Canopus CLI 0.2.1、Apple Clang 21.0.0 和 LLD 22.1.2。可通过 `--canopus`、`--cc` 和 `--ld` 指定可执行文件。历史版本的构建结果见各版记录。[0.1.1 编译输入和包摘要](../evidence/canopus-readiness/observations.json) · [0.1.2 包摘要](../evidence/ride-start-0.1.2/README.md) · [0.1.3 包摘要](../evidence/ride-start-0.1.3/observations.json) · [0.1.4 包摘要与验证结果](../evidence/ride-start-0.1.4/observations.json)
 
 ## 宿主回归测试
 
@@ -76,4 +82,4 @@ canopus package verify dist/ride_card_swap-0.1.4.canopus
 python3 scripts/test_canopus.py --sdk "$CANOPUS_ROOT"
 ```
 
-测试以 ASan、UBSan 和遇错即停的配置运行，覆盖首绘前交换、提前释放对象、提前返回后延迟调用、部分安装失败、错误归属和过期参数、非骑行模式不投递、兜底交换、停用后待执行任务以及状态页。提前释放场景会实际释放宿主内存。宿主 mock 验证转发的结果缓冲区，ARM 参数位置仍由固定固件的调用点和 Mirage 实际 ARM 包验证。较早版本的测试保存在 `evidence/` 中，对应当时的源码和接口。[当前测试](tests/host_module.c)
+命令以 ASan、UBSan 和遇错即停的配置运行两个模块的回归。实时速度覆盖过期后有效的首次绘制、延迟回调、共享回调冲突、写入重试和完整校验次数。结束提醒覆盖布局前后的按钮热区、其他运动、倒计时版本、同址重新弹出和停用后待执行的任务。[实时速度测试](tests/host_module.c) · [结束提醒测试](tests/host_reminder.c)

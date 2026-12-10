@@ -102,7 +102,7 @@ static int32_t prepare(const struct canopus_context_v1 *ctx)
         !same_bytes(observed, firmware_build, sizeof(observed))) {
         return CANOPUS_SVC_ERR_UNSUPPORTED;
     }
-    return ride_start_prepare_179(&ride_memory_port);
+    return ride_start_prepare_179(ctx, &ride_memory_port);
 }
 
 static void apply_cards(void)
@@ -125,7 +125,8 @@ static void refresh_on_ui(const struct canopus_context_v1 *ctx, void *data)
 static void refresh(const struct canopus_context_v1 *ctx, int32_t id, void *data)
 {
     (void)data;
-    if (active && id == timer_id && ride_page_is_outdoor_179(&ride_memory_port)) {
+    if (active && id == timer_id &&
+        ride_page_is_outdoor_179(&ride_memory_port) && ride_page_present_179(&ride_memory_port)) {
         (void)ctx->ui->post(ctx, refresh_on_ui, NULL);
     }
 }
@@ -138,6 +139,7 @@ static int32_t open_status(const struct canopus_context_v1 *ctx,
     static const char waiting[] = "尚未找到户外骑行数据页。";
     static const char skipped[] = "上次检查时数据布局不匹配。请使用原厂默认骑行数据项。";
     static const char applied[] = "上次检查时实时速度已在骑行首页。";
+    static const char fallback[] = "已启用兜底检查，首页可能稍后显示实时速度。";
     const struct canopus_ui_navigation_page_props_v1 page = {
         .struct_size = sizeof(page),
         .title = title,
@@ -162,6 +164,11 @@ static int32_t open_status(const struct canopus_context_v1 *ctx,
     if (rc != CANOPUS_UI_OK) return rc;
     rc = ctx->ui->navigation_page(tree, 1, &page);
     if (rc == CANOPUS_UI_OK) rc = ctx->ui->text(tree, 2, &status);
+    if (rc == CANOPUS_UI_OK && ride_start_degraded_179()) {
+        status.text = fallback;
+        status.text_len = sizeof(fallback) - 1;
+        rc = ctx->ui->text(tree, 3, &status);
+    }
     if (rc == CANOPUS_UI_OK) rc = ctx->ui->end(tree);
     if (rc == CANOPUS_UI_OK) return ctx->ui->tree_commit(tree);
     ctx->ui->tree_abort(tree);
@@ -203,6 +210,7 @@ static int32_t activate(const struct canopus_context_v1 *ctx)
         (void)ride_start_deactivate_179();
         return result;
     }
+    ride_page_reset_179();
     last_result = RIDE_CARDS_NOT_FOUND;
     active = true;
     if (ctx->ui->set_entry != NULL && ctx->ui->tree_begin != NULL &&
@@ -247,7 +255,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_card_swap",
-    .module_version = "0.1.4",
+    .module_version = "0.1.5",
     .build_id = "ride-card-swap-179",
     .target_id = "xiaomi-band-11-4.100.179",
     .prepare = prepare,

@@ -36,7 +36,8 @@ enum {
     FIRST_BUTTON_TOP = 104,
     BUTTON_HEIGHT = 122,
     BUTTON_GAP = 8,
-    POLL_INTERVAL_MS = 30
+    POLL_INTERVAL_MS = 30,
+    COMPLETED_RECHECK_TICKS = 4
 };
 
 static const char target[] = TARGET_ID;
@@ -52,6 +53,7 @@ typedef void (*layout_fn)(uint32_t object);
 typedef uint32_t (*font_fn)(uint32_t native_style);
 typedef void (*background_fn)(uint32_t object, uint32_t rgb);
 
+#ifndef RIDE_REMINDER_HOST
 static const set_style_fn set_style = (set_style_fn)0x0c383435u;
 static const align_fn align = (align_fn)0x0c38361du;
 static const size_fn set_size = (size_fn)0x0c3836d3u;
@@ -60,9 +62,19 @@ static const layout_fn update_layout = (layout_fn)0x0c383f01u;
 static const font_fn resolve_font = (font_fn)0x0c509355u;
 static const background_fn set_button_background = (background_fn)0x0c694577u;
 
+#else
+#include "host_adapter.h"
+#endif
+
 static volatile int32_t timer_id = -1;
 static volatile bool active;
 
+static uint32_t cached_reminder;
+static unsigned quiet_ticks;
+static bool pending;
+static uintptr_t generation;
+
+#ifndef RIDE_REMINDER_HOST
 static uint32_t word(uint32_t address)
 {
     return *(const volatile uint32_t *)(uintptr_t)address;
@@ -72,6 +84,8 @@ static uint16_t halfword(uint32_t address)
 {
     return *(const volatile uint16_t *)(uintptr_t)address;
 }
+
+#endif
 
 static bool in_heap(uint32_t address, uint32_t size)
 {
@@ -89,7 +103,12 @@ static bool same_bytes(const volatile char *observed, const char *expected, size
         return false;
     }
     for (size_t i = 0; i < n; i++) {
-        if (observed[i] != expected[i]) {
+#ifdef RIDE_REMINDER_HOST
+        char byte = reminder_host_byte((uintptr_t)observed + i);
+#else
+        char byte = observed[i];
+#endif
+        if (byte != expected[i]) {
             return false;
         }
     }
@@ -112,7 +131,7 @@ static uint32_t child_array(uint32_t object, uint16_t expected_count)
     return heap_object(children, 4u * expected_count) ? children : 0;
 }
 
-static uint32_t cycling_reminder(void)
+static uint32_t cycling_reminder(uint32_t reminder)
 {
     uint32_t root = word(SPORTS_VIEW_ROOT);
     if (word(SPORTS_VIEW_KIND) != OUTDOOR_CYCLING || !heap_object(root, 4)) {
@@ -123,7 +142,6 @@ static uint32_t cycling_reminder(void)
         return 0;
     }
 
-    uint32_t reminder = word(ACTIVE_REMINDER_SLOT);
     if (!heap_object(reminder, 0x38) || word(reminder) != REMINDER_ID ||
         word(reminder + 0x34) != REMINDER_RENDERER) {
         return 0;
@@ -151,11 +169,11 @@ static uint32_t cycling_reminder(void)
     return is_child(content, parent, REMINDER_CONTENT_CLASS) ? content : 0;
 }
 
-static void layout_reminder(void)
+static void layout_reminder(uint32_t reminder)
 {
     static const uint32_t backgrounds[] = {0x252525, 0x3d5263, 0xc5ef88};
     static const uint32_t foregrounds[] = {0xffe61b, 0xf5f7fa, 0x17220d};
-    uint32_t content = cycling_reminder();
+    uint32_t content = cycling_reminder(reminder);
     if (content == 0) {
         return;
     }
@@ -168,9 +186,13 @@ static void layout_reminder(void)
     uint32_t title = word(children + 4);
     uint32_t question = word(children + 8);
     if (!is_child(image, content, IMAGE_CLASS) ||
-        (word(image + 0x2c) & FLAG_HIDDEN) != 0 ||
         !is_child(title, content, LABEL_CLASS) ||
         !is_child(question, content, LABEL_CLASS)) {
+        return;
+    }
+    if ((word(image + 0x2c) & FLAG_HIDDEN) != 0) {
+        cached_reminder = reminder;
+        quiet_ticks = 0;
         return;
     }
     uint32_t text = word(question + 0x34);
@@ -217,22 +239,53 @@ static void layout_reminder(void)
     add_flags(title, FLAG_HIDDEN);
     add_flags(image, FLAG_HIDDEN);
     update_layout(content);
+    cached_reminder = reminder;
+    quiet_ticks = 0;
+}
+
+static bool eligible(void)
+{
+    return halfword(RENDERED_REMINDER_KIND) == REMINDER_KIND &&
+           word(SPORTS_VIEW_KIND) == OUTDOOR_CYCLING &&
+           heap_object(word(SPORTS_VIEW_ROOT), 4) &&
+           heap_object(word(ACTIVE_REMINDER_SLOT), 0x38);
 }
 
 static void refresh_on_ui(const struct canopus_context_v1 *ctx, void *data)
 {
     (void)ctx;
-    (void)data;
-    if (active && halfword(RENDERED_REMINDER_KIND) == REMINDER_KIND) {
-        layout_reminder();
+    if ((uintptr_t)data != generation) {
+        return;
+    }
+    pending = false;
+    if (active && eligible()) {
+        cached_reminder = 0;
+        uint32_t reminder = word(ACTIVE_REMINDER_SLOT);
+        layout_reminder(reminder);
     }
 }
 
 static void refresh(const struct canopus_context_v1 *ctx, int32_t id, void *data)
 {
     (void)data;
-    if (active && id == timer_id && halfword(RENDERED_REMINDER_KIND) == REMINDER_KIND) {
-        (void)ctx->ui->post(ctx, refresh_on_ui, NULL);
+    if (!active || id != timer_id) {
+        return;
+    }
+    if (!eligible()) {
+        cached_reminder = 0;
+        quiet_ticks = 0;
+        return;
+    }
+    /* Cached addresses are identities only: never dereference old UI objects.
+       Reacquire the live tree on the UI thread at most every 120 ms once done. */
+    if (cached_reminder == word(ACTIVE_REMINDER_SLOT) && ++quiet_ticks < COMPLETED_RECHECK_TICKS) {
+        return;
+    }
+    if (!pending) {
+        pending = true;
+        if (ctx->ui->post(ctx, refresh_on_ui, (void *)generation) != 0) {
+            pending = false;
+        }
     }
 }
 
@@ -254,6 +307,10 @@ static int32_t prepare(const struct canopus_context_v1 *ctx)
 static int32_t deactivate(const struct canopus_context_v1 *ctx)
 {
     active = false;
+    ++generation;
+    pending = false;
+    cached_reminder = 0;
+    quiet_ticks = 0;
     if (timer_id < 0) {
         return 0;
     }
@@ -282,6 +339,7 @@ static int32_t activate(const struct canopus_context_v1 *ctx)
         (void)deactivate(ctx);
         return result;
     }
+    ++generation;
     active = true;
     return 0;
 }
@@ -298,7 +356,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_end_prompt",
-    .module_version = "0.1.0",
+    .module_version = "0.1.1",
     .build_id = "ride-end-reminder-179",
     .target_id = TARGET_ID,
     .prepare = prepare,
@@ -308,4 +366,8 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .query = query
 };
 
+#ifdef RIDE_REMINDER_HOST
+const struct canopus_module_descriptor_v1 *reminder_host_descriptor(void) { return &descriptor; }
+#else
 CANOPUS_MODULE_ENTRY(descriptor)
+#endif

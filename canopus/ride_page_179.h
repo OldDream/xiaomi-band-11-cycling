@@ -14,6 +14,8 @@ struct ride_memory {
                             uintptr_t expected, uintptr_t replacement);
 };
 
+void ride_page_reset_179(void);
+bool ride_page_present_179(const struct ride_memory *memory);
 bool ride_page_is_outdoor_179(const struct ride_memory *memory);
 
 /* Call on the serialized UI owner. The card address is valid only during this
