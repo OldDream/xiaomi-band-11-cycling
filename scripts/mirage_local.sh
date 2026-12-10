@@ -10,6 +10,7 @@ case ${1:-} in
         exit 2
         ;;
 esac
+scratch="$work/run/$1"
 shift
 
 tools="$work/migrated/early/work"
@@ -20,6 +21,5 @@ if [ ! -x "$cli" ] || [ ! -x "$qemu" ] || [ ! -d "$library" ]; then
     exit 1
 fi
 
-scratch="$work/run"
 mkdir -p "$scratch"
 MIRAGE_LIBRARY="$library" MIRAGE_QEMU="$qemu" TMPDIR="$scratch/" exec "$cli" "$@"
