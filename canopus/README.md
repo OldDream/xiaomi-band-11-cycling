@@ -4,11 +4,11 @@
 
 ## 0.1.2 首帧优化阶段
 
-阶段版接受字段首次绘制前的记录状态，并将前台检查间隔从 250 毫秒缩到 10 毫秒。原厂管理器成功从 `0.1.1` 升级到 `0.1.2`。完整数据页已提前显示速度，进入时的过渡动画仍可能闪一下里程。[0.1.2 阶段包](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) · [截图与验证结果](../evidence/ride-start-0.1.2/README.md)
+阶段版接受字段首次绘制前的记录状态，并将前台检查间隔从 250 毫秒缩到 10 毫秒。原厂管理器成功从 `0.1.1` 升级到 `0.1.2`。完整数据页已提前显示速度，进入时的过渡动画仍可能闪一下里程。[0.1.2 阶段包](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.2) · [截图与验证结果](../evidence/ride-start-0.1.2/README.md)
 
 ## 0.1.3 首次绘制前交换
 
-新版在骑行页面创建期间接入首次绘制事件，交换后立即恢复临时回调。实际 ARM 包通过 Mirage 内的 Canopus 管理器加载，两次启动的倒计时过渡帧已显示实时速度，速度数据页、暂停继续和再次进入均通过。`0.1.3` 已在实体手环上确认可用。[0.1.3 正式版](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [截图与验证结果](../evidence/ride-start-0.1.3/README.md)
+新版在骑行页面创建期间接入首次绘制事件，交换后立即恢复临时回调。实际 ARM 包通过 Mirage 内的 Canopus 管理器加载，两次启动的倒计时过渡帧已显示实时速度，速度数据页、暂停继续和再次进入均通过。`0.1.3` 已在实体手环上确认可用。[0.1.3 正式版](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.3) · [截图与验证结果](../evidence/ride-start-0.1.3/README.md)
 
 ## 0.1.4 正式版
 

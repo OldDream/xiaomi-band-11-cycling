@@ -1,6 +1,6 @@
 # 户外骑行结束提醒
 
-[0.1.0 正式版安装包](https://github.com/OldDream/xiaomo-band-11-riding/releases/download/ride-end-prompt-v0.1.0/ride_end_prompt-0.1.0.canopus) 适用于小米手环 11 国行标准版 `q66cn`、固件 `4.100.179`、简体中文，已在实体手环上确认可用。模块在 Canopus 管理器里显示为 `ride_end_prompt`，可与实时速度模块 `ride_card_swap` 同时启用，也可单独停用。
+[0.1.0 正式版安装包](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.0/ride_end_prompt-0.1.0.canopus) 适用于小米手环 11 国行标准版 `q66cn`、固件 `4.100.179`、简体中文，已在实体手环上确认可用。模块在 Canopus 管理器里显示为 `ride_end_prompt`，可与实时速度模块 `ride_card_swap` 同时启用，也可单独停用。
 
 它调整户外骑行中的「结束运动 / 暂停 / 忽略」这一版提醒。隐藏自行车图标和重复标题，保留两行问句。按钮为 212 × 122 像素的全宽直角，间距 8 像素，原文和点击处理由固件提供。
 
