@@ -2,7 +2,7 @@
 #include "ride_page_179.h"
 
 enum {
-    POLL_INTERVAL_MS = 250,
+    POLL_INTERVAL_MS = 10,
     FIRMWARE_BUILD_ADDRESS = 0x0ca0a836
 };
 
@@ -157,7 +157,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_card_swap",
-    .module_version = "0.1.1",
+    .module_version = "0.1.2",
     .build_id = "ride-card-swap-179",
     .target_id = "xiaomi-band-11-4.100.179",
     .prepare = prepare,

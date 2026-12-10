@@ -1,6 +1,10 @@
-# Canopus 骑行模块 0.1.1
+# Canopus 骑行模块
 
-目标为小米手环 11 国行标准版 `q66cn 4.100.179`。测试版把主数据第二项改为实时速度，把速度数据第一项改为里程。原厂渲染器按移动后的字段读取数值并显示单位。完全相同的 ARM 包已在 Mirage 内由 Canopus 管理器加载，跑通两次进入、暂停继续和停用恢复。小米 13 可以按下方步骤做首轮真机试测。[实测包](ride_card_swap-0.1.1.canopus) · [运行证据](../evidence/canopus-readiness/observations.json)
+目标为小米手环 11 国行标准版 `q66cn 4.100.179`。模块把主数据第二项改为实时速度，把速度数据第一项改为里程。原厂渲染器按移动后的字段读取数值并显示单位。`0.1.1` 基线包已在 Mirage 内由 Canopus 管理器加载，跑通两次进入、暂停继续和停用恢复。小米 13 可以按下方步骤做首轮真机试测。[0.1.1 基线包](ride_card_swap-0.1.1.canopus) · [运行证据](../evidence/canopus-readiness/observations.json)
+
+## 0.1.2 首帧优化阶段
+
+阶段版接受字段首次绘制前的记录状态，并将前台检查间隔从 250 毫秒缩到 10 毫秒。原厂管理器成功从 `0.1.1` 升级到 `0.1.2`。完整数据页已提前显示速度，进入时的过渡动画仍可能闪一下里程。[0.1.2 阶段包](ride_card_swap-0.1.2.canopus) · [截图与验证结果](../evidence/ride-start-0.1.2/README.md)
 
 ## 骑行页面的获取与释放
 
@@ -47,7 +51,7 @@ AstroBox 旧安装文档里的「释放」指传输表盘把模块交给管理�
 ```sh
 canopus build --target xiaomi-band-11-4.100.179
 canopus package
-canopus package verify dist/ride_card_swap-0.1.1.canopus
+canopus package verify dist/ride_card_swap-0.1.2.canopus
 ```
 
-供试测的文件与 Mirage 中通过的包逐字节一致。文件为 15,872 字节，SHA-256 为 `5b17c4b5ea37112b88115c97d34ab95cc6a4bf9e0856846da41d1108478f0b5b`。独立目录重建得到了相同的 ELF 和 `.canopus`。[编译输入摘要和验证记录](../evidence/canopus-readiness/observations.json)
+两个版本的文件与各自在 Mirage 中测试的包逐字节一致。[0.1.1 编译输入和包摘要](../evidence/canopus-readiness/observations.json) · [0.1.2 包摘要](../evidence/ride-start-0.1.2/README.md)

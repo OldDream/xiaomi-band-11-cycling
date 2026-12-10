@@ -6,18 +6,21 @@ enum {
     DISTANCE = 5,
     INSTANT_SPEED = 19,
     MAIN_METRIC = 1,
-    SPEED_PAGE_METRIC = 4
+    SPEED_PAGE_METRIC = 4,
+    METRIC_BEFORE_DRAW = 8,
+    METRIC_AFTER_DRAW = 9
 };
 
-/* Observed record words. The last two words are checked as opaque data. */
+/* The four numeric metrics may transition from 8 to 9 independently
+ * as the firmware draws their cards. The other words must match exactly. */
 static const uint32_t original[RECORD_COUNT][3] = {
     { 4,            5,  4 },
-    { DISTANCE,     9, 10 },
+    { DISTANCE,     METRIC_AFTER_DRAW, 10 },
     { 69,           6,  5 },
     { 72,           7,  6 },
-    { INSTANT_SPEED, 9, 10 },
-    { 68,           9, 10 },
-    { 20,           9, 10 }
+    { INSTANT_SPEED, METRIC_AFTER_DRAW, 10 },
+    { 68,           METRIC_AFTER_DRAW, 10 },
+    { 20,           METRIC_AFTER_DRAW, 10 }
 };
 
 static uint32_t read_le32(const uint8_t *bytes)
@@ -45,8 +48,11 @@ enum ride_cards_result ride_cards_set_swapped(uint8_t *cards, size_t length,
         } else if (currently_swapped && i == SPEED_PAGE_METRIC) {
             source = MAIN_METRIC;
         }
+        uint32_t state = read_le32(record + 4);
+        uint32_t expected_state = original[i][1];
+        bool before_draw = expected_state == METRIC_AFTER_DRAW && state == METRIC_BEFORE_DRAW;
         if (read_le32(record) != original[source][0] ||
-            read_le32(record + 4) != original[i][1] ||
+            (state != expected_state && !before_draw) ||
             read_le32(record + 8) != original[i][2]) {
             return RIDE_CARDS_INCOMPATIBLE;
         }
