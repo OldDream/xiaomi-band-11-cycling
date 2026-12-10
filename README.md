@@ -9,7 +9,7 @@
 | 模块 | 功能 | 安装包 |
 | --- | --- | --- |
 | **实时速度** `ride_card_swap` | 开始户外骑行后，计时下方直接显示实时速度。向上滑一屏看里程。 | [0.1.3 正式版（.canopus）](https://github.com/OldDream/xiaomo-band-11-riding/releases/download/v0.1.3/ride_card_swap-0.1.3.canopus) |
-| **结束提醒大按钮** `ride_end_prompt` | 放大「结束运动／暂停／忽略」三个按钮，隐藏重复标题和自行车图标，保留问句。此模块适用于简体中文界面。 | [0.1.0 仓库安装包（.canopus）](canopus/ride_end_reminder/ride_end_prompt-0.1.0.canopus) |
+| **结束提醒大按钮** `ride_end_prompt` | 放大「结束运动／暂停／忽略」三个按钮，隐藏重复标题和自行车图标，保留问句。此模块适用于简体中文界面。 | [0.1.0 正式版（.canopus）](https://github.com/OldDream/xiaomo-band-11-riding/releases/download/ride-end-prompt-v0.1.0/ride_end_prompt-0.1.0.canopus) |
 
 | 实时速度 · 骑行首页 | 实时速度 · 上滑一屏 | 结束提醒大按钮 |
 | :---: | :---: | :---: |
@@ -69,7 +69,7 @@
 
 | 遇到的问题 | 可以检查什么 |
 | --- | --- |
-| 找不到安装包下载入口 | 实时速度安装包在发布页的附件里。结束提醒安装包可在仓库文件页下载原始文件。[实时速度发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [结束提醒安装包](canopus/ride_end_reminder/ride_end_prompt-0.1.0.canopus) |
+| 找不到安装包下载入口 | 打开对应的发布页，从底部「Assets（附件）」下载 `.canopus` 文件。[实时速度发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [结束提醒大按钮发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/ride-end-prompt-v0.1.0) |
 | AstroBox 找不到手环 | 核对小米账号，确认手机蓝牙、定位及 AstroBox 的「附近设备」权限已开启。 |
 | 模块显示启用，界面仍和原厂一样 | 确认进入的是「户外骑行」，重启后已经用 Canopus 表盘重新激活。检查大按钮时，还要核对手环语言和提醒的三个按钮文案。 |
 | 速度和里程一直是 0，或者没有骑行轨迹 | 确认手环已连接小米运动健康，手机已开启定位并授予精确位置权限。带上手机，到开阔处等定位完成。 |
@@ -82,7 +82,7 @@
 | 实时速度 | 0.1.3 正式版 | 骑行倒计时「1」淡出时即可显示实时速度。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) |
 | 实时速度 | 0.1.2 试测版 | 第一张完整数据页已显示速度，过渡动画中仍可能短暂显示里程。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) |
 | 实时速度 | 0.1.1 试测版 | 首次实现实时速度与里程位置互换。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) |
-| 结束提醒大按钮 | 0.1.0 | 首次提供独立安装包，已通过真机试测。[源码与验证记录](canopus/ride_end_reminder/README.md) |
+| 结束提醒大按钮 | 0.1.0 正式版 | 首次发布独立安装包，已在实体手环上确认可用。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/ride-end-prompt-v0.1.0) · [源码与验证记录](canopus/ride_end_reminder/README.md) |
 
 ## 开发者信息
 
