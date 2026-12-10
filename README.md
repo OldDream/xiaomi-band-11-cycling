@@ -30,7 +30,7 @@
 
 1. **安装 AstroBox。** 用手机浏览器打开上表的 AstroBox 页面，点「下载 Android 版 AstroBox」。下载后到「文件管理 → 下载（Download）」打开 `.apk` 并点「安装」。如果手机弹出「允许安装来自此来源的应用」，按提示进入设置，为打开安装包的浏览器或文件管理器授权，再返回完成安装。[AstroBox 安装图解](https://abox.run/docs/usage/install)
 2. **打开 AstroBox。** 跟着首次启动向导操作。打开手机蓝牙和定位，并按提示允许 AstroBox 使用「附近设备」和「精确位置」。[AstroBox 权限说明](https://abox.run/docs/usage/install)
-3. **把模块存到手机。** 登录有仓库访问权限的 GitHub 账号，打开上表中对应版本的 Release，在页面底部的 **Assets（附件）** 中点 `ride_card_swap-0.1.1.canopus` 或 `ride_card_swap-0.1.2.canopus`。把文件保存到手机「下载」文件夹，保留 `.canopus` 后缀，留到第 5 步选择。如果手机上打不开 Release 页面，可以用有权限的电脑下载，再把原文件传到手机。[查看全部 Releases](https://github.com/OldDream/xiaomo-band-11-riding/releases)
+3. **把模块存到手机。** 打开上表中对应版本的 Release，在页面底部的 **Assets（附件）** 中点 `ride_card_swap-0.1.1.canopus` 或 `ride_card_swap-0.1.2.canopus`。把文件保存到手机「下载」文件夹，保留 `.canopus` 后缀，留到第 5 步选择。如果手机上打不开 Release 页面，可以用电脑下载，再把原文件传到手机。[查看全部 Releases](https://github.com/OldDream/xiaomo-band-11-riding/releases)
 
 ## 3. 用 AstroBox 连接手环
 
@@ -69,7 +69,7 @@
 
 | 看到的情况 | 先检查什么 |
 | --- | --- |
-| Release 页面显示 `404` | 登录有仓库访问权限的 GitHub 账号，或向项目维护者获取原始 `.canopus` 文件。 |
+| Release 页面显示 `404` | 从 Releases 列表重新选择版本，再从 Assets 下载 `.canopus` 文件。[查看全部 Releases](https://github.com/OldDream/xiaomo-band-11-riding/releases) |
 | AstroBox 找不到手环 | 检查小米账号是否和小米运动健康一致，并确认手机蓝牙、定位和 AstroBox 的「附近设备」权限已开启。 |
 | 模块装好了，骑行第一页还是里程 | 确认进入的是「户外骑行」，检查模块是否已启用，以及重启后是否重新激活了 Canopus 管理器。 |
 | 速度和距离一直为零，或运动记录没有轨迹 | 检查小米运动健康是否已连上手环、手机定位和精确位置权限是否开启，并带手机到开阔处等定位完成。 |
