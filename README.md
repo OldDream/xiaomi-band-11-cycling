@@ -4,7 +4,7 @@
 
 ## 安装与使用
 
-**适用设备为小米手环 11 国行标准版，固件 `4.100.179`，安装需要安卓手机。** 当前提供 **0.1.3 试测版**。安卓手机本地导入、实体手环骑行和运动记录同步仍待验证。
+**适用设备为小米手环 11 国行标准版，固件 `4.100.179`，安装需要安卓手机。** 当前提供 **0.1.3 正式版**，已在实体手环上确认可用。
 
 [下载骑行模块 0.1.3（.canopus）](https://github.com/OldDream/xiaomo-band-11-riding/releases/download/v0.1.3/ride_card_swap-0.1.3.canopus) · [下载 AstroBox 安卓版](https://abox.run/docs/usage/install#android)
 
@@ -60,7 +60,7 @@
 
 | 版本 | 更新内容 |
 | --- | --- |
-| 0.1.3 试测版 | 提前到骑行倒计时「1」淡出时显示实时速度。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) |
+| 0.1.3 正式版 | 提前到骑行倒计时「1」淡出时显示实时速度。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) |
 | 0.1.2 试测版 | 第一张完整数据页已显示实时速度，进入动画中仍可能短暂显示里程。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.2) |
 | 0.1.1 试测版 | 首次发布，户外骑行首页显示实时速度，上滑一屏查看里程。[发布页](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.1) |
 
@@ -70,7 +70,7 @@
 - [固件分析与研究记录](evidence/research.md)
 - [0.1.3 首次绘制验证](evidence/ride-start-0.1.3/README.md) · [0.1.2 首帧验证](evidence/ride-start-0.1.2/README.md) · [0.1.1 安装与停用验证](evidence/canopus-readiness/observations.json)
 
-目标设备为 `q66cn`，固件为 `4.100.179`。Mirage 测试使用 Canopus 管理器 `2.1.0`，已覆盖安装、启用、进入骑行、暂停继续及停用恢复。管理器发行清单标注了官方源限制，安卓手机导入本项目的本地包仍待实测。[管理器 2.1.0 发行清单](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
+目标设备为 `q66cn`，固件为 `4.100.179`。Mirage 测试使用 Canopus 管理器 `2.1.0`，已覆盖安装、启用、进入骑行、暂停继续及停用恢复。管理器发行清单标注了官方源限制。[管理器 2.1.0 发行清单](https://raw.githubusercontent.com/Searchstars/Canopus-Manager-AstroBox-Release/c2274e3712e43c4cec3849ca2f58ea9a63382216/manifest_v2.json)
 
 下图为 Mirage 中启用模块后的页面。模拟时未连接手机，速度和里程显示为 0。
 

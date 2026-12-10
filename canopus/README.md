@@ -8,7 +8,7 @@
 
 ## 0.1.3 首次绘制前交换
 
-新版在骑行页面创建期间接入首次绘制事件，交换后立即恢复临时回调。实际 ARM 包通过 Mirage 内的 Canopus 管理器加载，两次启动的倒计时过渡帧已显示实时速度，速度数据页、暂停继续和再次进入均通过。实体手环的表现待试测。[0.1.3 Release](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [截图与验证结果](../evidence/ride-start-0.1.3/README.md)
+新版在骑行页面创建期间接入首次绘制事件，交换后立即恢复临时回调。实际 ARM 包通过 Mirage 内的 Canopus 管理器加载，两次启动的倒计时过渡帧已显示实时速度，速度数据页、暂停继续和再次进入均通过。`0.1.3` 已在实体手环上确认可用。[0.1.3 正式版](https://github.com/OldDream/xiaomo-band-11-riding/releases/tag/v0.1.3) · [截图与验证结果](../evidence/ride-start-0.1.3/README.md)
 
 ## 骑行页面的获取与释放
 
