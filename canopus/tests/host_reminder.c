@@ -1,5 +1,6 @@
 #include "canopus_module_entry.h"
 #include "../ride_end_reminder/host_adapter.h"
+#include "host_status.h"
 #include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -12,14 +13,18 @@ enum {
     PARAM = BASE + 0x300, SCREEN = BASE + 0x500, CONTENT = BASE + 0x600,
     ATTR = BASE + 0x700, ARRAY = BASE + 0x800, IMAGE = BASE + 0x900,
     TITLE = BASE + 0xa00, QUESTION = BASE + 0xb00, TEXT = BASE + 0xc00,
-    BUTTON = BASE + 0xd00, LABEL = BASE + 0x1000
+    BUTTON = BASE + 0xd00, LABEL = BASE + 0x1000, LAYER = BASE + 0x1500
 };
 static unsigned char heap[0x1800];
 static uint32_t slot = REM, sport = 6, root = ROOT;
 static uint16_t kind = 0x3b;
 static unsigned posts, writes, layouts, heap_reads;
 static int lefts[3], widths[3], heights[3], tops[3];
-static canopus_timer_callback_t timer;
+static void (*creation_event)(void *);
+static uint32_t layer = LAYER;
+static bool fail_registration;
+static bool fail_remove;
+static unsigned subscriptions;
 static canopus_ui_task_fn queued;
 static void *queued_data;
 static int post_error;
@@ -48,6 +53,8 @@ char reminder_host_byte(uintptr_t address)
 uint32_t word(uint32_t address)
 {
     switch (address) {
+    case 0x200d2478:
+        return layer;
     case 0x20096038:
         return slot;
     case 0x200c94e8:
@@ -168,7 +175,8 @@ static void build(void)
     put(REM + 0x34, 0x0c5cb3f1);
     put(PARAM, 0x3b);
     put(PARAM + 0x154, 6);
-    object(SCREEN, 0x2ca3ba18, 0);
+    object(LAYER, 0x2ca3b9f4, 0);
+    object(SCREEN, 0x2ca3ba18, LAYER);
     put(SCREEN + 0x18, 0xf003b);
     children(SCREEN, ATTR, ARRAY, 1);
     put(ARRAY, CONTENT);
@@ -198,20 +206,21 @@ static void build(void)
     }
 }
 
-static int32_t create(const struct canopus_context_v1 *context, uint32_t interval_ms,
-                      int periodic, canopus_timer_callback_t callback, void *user_data)
+void *add_event(uint32_t object, void (*cb)(void *), uint32_t code, void *data)
 {
-    (void)context;
-    assert(interval_ms == 30 && periodic && !user_data);
-    timer = callback;
-    return 7;
+    assert(object == LAYER && code == 0x26 && !data && !creation_event);
+    if (fail_registration) return NULL;
+    creation_event = cb;
+    ++subscriptions;
+    return &creation_event;
 }
 
-static int32_t handle(const struct canopus_context_v1 *context, int32_t timer_id)
+int remove_event(uint32_t object, void (*cb)(void *))
 {
-    (void)context;
-    assert(timer_id == 7);
-    return 0;
+    assert(object == LAYER && creation_event == cb);
+    if (fail_remove) return 0;
+    creation_event = NULL;
+    return 1;
 }
 
 static int32_t post(const struct canopus_context_v1 *context, canopus_ui_task_fn callback, void *user_data)
@@ -239,40 +248,39 @@ static int safe(const struct canopus_context_v1 *context)
     return 0;
 }
 
-static const struct canopus_time_obj time_service = {
-    .timer_create = create,
-    .timer_start = handle,
-    .timer_destroy = handle
-};
 static const struct canopus_system_obj system_service = {
     .target_id = target,
     .is_safe_mode = safe
 };
 static const struct canopus_ui_obj ui_service = {
-    .post = post
+    .post = post, .set_entry = set_entry, .tree_begin = begin_tree, .navigation_page = page,
+    .text = text_node, .end = finish_tree, .tree_commit = finish_tree, .tree_abort = abort_tree
 };
 static const struct canopus_services_v1 services = {
     .struct_size = sizeof(services),
     .group_version = {
-        [CANOPUS_SVC_SYSTEM] = 1,
-        [CANOPUS_SVC_TIME] = 1
+        [CANOPUS_SVC_SYSTEM] = 1
     }
 };
 static const struct canopus_context_v1 ctx = {
     .struct_size = sizeof(ctx),
     .services = &services,
     .system = &system_service,
-    .time = &time_service,
     .ui = &ui_service
 };
 
 extern const struct canopus_module_descriptor_v1 *reminder_host_descriptor(void);
 
-static void tick(void)
+static void created(uint32_t parent, uint32_t child)
 {
-    unsigned reads_before = heap_reads;
-    timer(&ctx, 7, NULL);
-    assert(heap_reads == reads_before);
+    uint32_t event[] = {LAYER, parent, 0x26, 0, child};
+    assert(creation_event);
+    creation_event(event);
+}
+
+static void last_label_created(void)
+{
+    created(BUTTON + 0x200, LABEL + 0x200);
 }
 
 static void dispatch(void)
@@ -282,16 +290,6 @@ static void dispatch(void)
     void *user_data = queued_data;
     queued = NULL;
     callback(&ctx, user_data);
-}
-
-static void cycles(unsigned count)
-{
-    while (count--) {
-        tick();
-        if (queued) {
-            dispatch();
-        }
-    }
 }
 
 /* Child order and callbacks stay native: end, pause, ignore. */
@@ -318,13 +316,41 @@ static void actions(void)
 int main(void)
 {
     const struct canopus_module_descriptor_v1 *module = reminder_host_descriptor();
-    assert(strcmp((const char *)module->module_version, "0.1.1") == 0);
+    assert(strcmp((const char *)module->module_version, "0.1.3") == 0);
+    build();
+    struct canopus_context_v1 incomplete = ctx;
+    incomplete.system = NULL;
+    assert(module->activate(&incomplete) == CANOPUS_SVC_ERR_UNSUPPORTED);
     bad_firmware = true;
     assert(module->activate(&ctx) == CANOPUS_SVC_ERR_UNSUPPORTED);
     bad_firmware = false;
-    build();
+    layer = 0;
+    assert(module->activate(&ctx) == CANOPUS_SVC_ERR_UNSUPPORTED);
+    layer = LAYER;
+    fail_registration = true;
+    assert(module->activate(&ctx) == CANOPUS_SVC_ERR_NOMEM && !creation_event);
+    fail_registration = false;
     assert(module->activate(&ctx) == 0);
-    tick();
+    assert(module->activate(&ctx) == CANOPUS_SVC_ERR_STATE && subscriptions == 1);
+    expect_status(&ctx, "等待户外骑行");
+    assert(!queued && !posts && !writes);
+
+    /* Bubble the native sequence. The final label is linked after creation. */
+    created(LAYER, SCREEN);
+    created(SCREEN, CONTENT);
+    created(CONTENT, IMAGE);
+    created(CONTENT, TITLE);
+    created(CONTENT, QUESTION);
+    for (unsigned i = 0; i < 3; ++i) {
+        uint32_t button = BUTTON + 0x100 * i;
+        uint32_t label = LABEL + 0x100 * i;
+        put(button + 0x34, 0);
+        created(CONTENT, button);
+        assert(posts == 0);
+        created(button, label);
+        put(button + 0x34, label);
+        assert(posts == (i == 2 ? 1u : 0u));
+    }
     assert(queued && posts == 1 && writes == 0);
     actions();
     assert(hit(106, 300) == END_ACTION);
@@ -332,7 +358,7 @@ int main(void)
     assert(hit(106, 340) == -1 && hit(106, 347) == -1);
     assert(hit(106, 348) == PAUSE_ACTION && hit(106, 428) == IGNORE_ACTION);
     for (int index = 0; index < 20; index++) {
-        tick();
+        last_label_created();
     }
     assert(posts == 1);
     dispatch();
@@ -350,128 +376,106 @@ int main(void)
     assert(hit(106, 364) == 2 && hit(106, 485) == 2);
     assert(hit(0, 300) == 1 && hit(211, 300) == 1 && hit(212, 300) == -1);
     actions();
-    unsigned posts_before = posts;
+    expect_status(&ctx, "三个按钮已放大");
     unsigned writes_before = writes;
-    unsigned reads_before = heap_reads;
-    cycles(1000);
-    assert(posts - posts_before == 250 && writes == writes_before);
-    assert(heap_reads - reads_before < 11000);
-    slot = 0;
-    tick();
+    /* Reading status and unrelated events cannot reapply a completed layout. */
+    for (unsigned i = 0; i < 1000; ++i) {
+        created(CONTENT, QUESTION);
+    }
+    assert(!queued && posts == 1 && writes == writes_before);
     build();
-    cycles(1);
+    last_label_created();
+    dispatch();
     assert(layouts == 2);
     actions();
-    /* Entirely unobserved close/reopen at identical addresses: bounded 4 ticks. */
+
     build();
-    cycles(3);
-    assert(layouts == 2);
-    cycles(1);
-    assert(layouts == 3);
-    sport = 1;
-    posts_before = posts;
-    cycles(1000);
-    assert(posts == posts_before);
-    build();
-    put(PARAM + 0x154, 1);
-    writes_before = writes;
-    cycles(1);
-    assert(writes == writes_before);
+    sport = 7;
+    unsigned before = heap_reads;
+    last_label_created();
+    assert(!queued && heap_reads == before);
+    sport = 6;
+    put(PARAM + 0x154, 7);
+    last_label_created();
+    assert(!queued);
     put(PARAM + 0x154, 0);
-    cycles(1);
-    assert(layouts == 4);
-    /* Native countdown uses type/ID 0x3c, while retaining six children. */
-    slot = 0;
-    tick();
+    last_label_created();
+    dispatch();
+    assert(layouts == 3);
+
+    /* A stock countdown can also have six children. */
     build();
     kind = 0x3c;
-    put(REM, 0x000f003c);
+    put(REM, 0xf003c);
     put(PARAM, 0x3c);
-    put(SCREEN + 0x18, 0x000f003c);
-    assert(halfword(ATTR + 0x40 + 0x30) == 6);
+    put(SCREEN + 0x18, 0xf003c);
     writes_before = writes;
-    posts_before = posts;
-    cycles(100);
-    assert(writes == writes_before && posts == posts_before && hit(106, 300) == 0);
-    /* Also reject a countdown identity if the rendered-type slot is stale. */
+    last_label_created();
     kind = 0x3b;
-    cycles(1);
-    assert(writes == writes_before);
-    /* A malformed child count is a separate structural guard. */
-    slot = 0;
-    tick();
-    build();
-    put(ATTR + 0x40 + 0x30, 2);
-    cycles(1);
-    assert(writes == writes_before);
-    build();
-    kind = 1;
-    posts_before = posts;
-    cycles(100);
-    assert(posts == posts_before);
-    kind = 0x3b;
-    tick();
-    assert(queued);
-    sport = 1;
-    writes_before = writes;
-    dispatch();
-    assert(writes == writes_before);
-    build();
-    tick();
-    assert(queued);
-    assert(module->deactivate(&ctx) == 0);
-    dispatch();
-    assert(writes == writes_before);
-    /* A stale queued task must stay inert even after a fresh activation. */
-    assert(module->activate(&ctx) == 0);
-    tick();
-    assert(queued);
-    assert(module->deactivate(&ctx) == 0);
-    assert(module->activate(&ctx) == 0);
-    dispatch();
-    assert(writes == writes_before);
-    cycles(1);
-    assert(layouts == 5);
-    assert(module->deactivate(&ctx) == 0);
-    /* Failed dispatch is retried, without leaving the pending flag latched. */
-    build();
-    assert(module->activate(&ctx) == 0);
-    post_error = -1;
-    tick();
-    assert(!queued);
-    post_error = 0;
-    cycles(1);
-    assert(layouts == 6);
-    assert(module->deactivate(&ctx) == 0);
-    /* Guards reject mismatched screen, renderer, sport view, text and controls. */
-    build();
-    assert(module->activate(&ctx) == 0);
-    const uint32_t addresses[] = {
-        REM + 0x34, SCREEN, VIEW + 0x74, TEXT, BUTTON, LABEL
+    last_label_created();
+    assert(!queued && writes == writes_before && hit(106, 300) == END_ACTION);
+
+    /* Re-check the live popup and child identity at dispatch. */
+    const uint32_t changed[] = {
+        REM + 0x34, SCREEN, SCREEN + 4, VIEW + 0x74, TEXT, BUTTON, LABEL,
+        BUTTON + 0x234, ATTR + 0x40 + 0x30
     };
-    for (unsigned i = 0; i < sizeof(addresses) / sizeof(addresses[0]); i++) {
-        slot = 0;
-        tick();
+    for (size_t i = 0; i < sizeof(changed) / sizeof(changed[0]); i++) {
         build();
-        put(addresses[i], 0);
-        writes_before = writes;
-        cycles(1);
+        last_label_created();
+        put(changed[i], 0);
+        dispatch();
         assert(writes == writes_before);
     }
-
-    assert(module->deactivate(&ctx) == 0);
-    /* Cache the identity validated by this task, even if native work changes
-       the global slot while applying layout. The new slot needs an immediate task. */
     build();
-    assert(module->activate(&ctx) == 0);
-    replace_slot_during_layout = true;
-    cycles(1);
-    replace_slot_during_layout = false;
-    tick();
-    assert(queued != NULL);
-    writes_before = writes;
+    last_label_created();
+    object(LABEL + 0x300, 0x2ca3be08, BUTTON + 0x200);
+    put(BUTTON + 0x234, LABEL + 0x300);
     dispatch();
     assert(writes == writes_before);
+    build();
+    last_label_created();
+    slot = 0;
+    dispatch();
+    assert(writes == writes_before);
+    build();
+    last_label_created();
+    sport = 7;
+    dispatch();
+    assert(writes == writes_before);
+
+    build();
+    post_error = -1;
+    last_label_created();
+    assert(!queued);
+    expect_status(&ctx, "提交失败");
+    post_error = 0;
+    assert(writes == writes_before);
+    last_label_created();
+    assert(queued);
+    assert(module->deactivate(&ctx) == 0 && !creation_event && !status_entry);
+    assert(module->activate(&ctx) == 0);
+    dispatch();
+    assert(writes == writes_before);
+    last_label_created();
+    replace_slot_during_layout = true;
+    dispatch();
+    replace_slot_during_layout = false;
+    assert(layouts == 4 && !queued);
+    build();
+    last_label_created();
     assert(module->deactivate(&ctx) == 0);
-    puts("reminder host regression passed: first layout, native actions, bounded polling, reuse, branches, lifecycle");
+    dispatch();
+    assert(!queued && layouts == 4 && !creation_event);
+    assert(module->stop(&ctx) == 0);
+    assert(module->activate(&ctx) == 0);
+    fail_remove = true;
+    assert(module->deactivate(&ctx) == CANOPUS_SVC_ERR_STATE && !status_entry);
+    last_label_created();
+    assert(!queued && layouts == 4);
+    assert(module->activate(&ctx) == CANOPUS_SVC_ERR_STATE);
+    fail_remove = false;
+    assert(module->stop(&ctx) == 0 && !creation_event);
+    puts("PASS: final label event only, one UI job, native hit areas, same-address reopen, filters and cleanup");
+    return 0;
 }

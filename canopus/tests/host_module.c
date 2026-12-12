@@ -1,5 +1,5 @@
 #include "ride_start_179.h"
-#include "canopus_ui.h"
+#include "host_status.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -10,12 +10,13 @@ enum {
     STATE = 0x2008cca0, CREATE = STATE + 0x4c, FLAGS = 0x20084ad0,
     VIEW_ROOT = 0x200c8ac8, VIEW_KIND = 0x200c94e8,
     ROOT = 0x3c100000, PROVIDER = ROOT + 160, PARAMETERS = ROOT + 224,
-    LAYOUT = ROOT + 272, CARDS = LAYOUT + 69, TIMER_ID = 7
+    LAYOUT = ROOT + 272, CARDS = LAYOUT + 69
 };
 
 enum constructor_path {
     DRAW, RETURN_AND_FREE, RETURN_WITH_LIVE_PROVIDER, SKIP_FLAGS,
-    BAD_OWNER, STALE_PARAMETERS, STALE_THEN_DRAW, FAIL_FLAGS, FAIL_REPLACE, FAIL_CREATE
+    BAD_OWNER, STALE_PARAMETERS, STALE_THEN_DRAW, FAIL_FLAGS, FAIL_REPLACE, FAIL_CREATE,
+    OTHER_SPORT, BAD_LAYOUT, ALREADY_SET, PASS_THROUGH
 };
 
 enum { HEAP_SIZE = 512 };
@@ -29,17 +30,11 @@ static uintptr_t flags_callback;
 static uintptr_t provider_callback;
 static unsigned replacements;
 static unsigned writes;
-static unsigned posts;
 static unsigned full_reads;
 static bool flags_registered;
-static bool fail_post;
 static bool fail_write;
+static bool fail_uninstall;
 static bool stale_draw;
-static canopus_timer_callback_t timer_callback;
-static canopus_ui_task_fn pending;
-static const struct canopus_ui_entry_v1 *status_entry;
-static char status_text[512];
-
 extern const struct canopus_module_descriptor_v1 *ride179_host_descriptor(void);
 
 static void put(uint32_t address, uint32_t value)
@@ -146,7 +141,9 @@ void *ride179_host_provider_draw(void *result, uint32_t provider, uint32_t event
     if ((event == 8 && path != STALE_PARAMETERS && !stale_draw) || path == RETURN_WITH_LIVE_PROVIDER) {
         assert(provider_callback == RIDE_PROVIDER_DRAW_METHOD);
     }
-    if ((path == DRAW || (path == STALE_THEN_DRAW && !stale_draw)) && event == 8) assert(heap[CARDS - ROOT + 12] == 19);
+    if ((path == DRAW || (path == STALE_THEN_DRAW && !stale_draw)) && event == 8 && !fail_write) {
+        assert(heap[CARDS - ROOT + 12] == 19);
+    }
     const uint32_t values[] = {0x12345678, 0xabcdef01};
     memcpy(result, values, sizeof(values));
     return result;
@@ -172,6 +169,12 @@ static void native_create(uint32_t state, uint32_t view)
     assert(state == STATE && view == 77);
     page_begin();
     if (path == SKIP_FLAGS) return;
+    if (path == OTHER_SPORT) mode = 7;
+    if (path == BAD_LAYOUT) put(CARDS, 42);
+    if (path == ALREADY_SET) {
+        put(CARDS + 12, 19);
+        put(CARDS + 48, 5);
+    }
     if (path == BAD_OWNER) put(ROOT + 200, 0);
     if (flags_callback != 0) {
         ((void (*)(uint32_t, uint32_t))flags_callback)(state, 0);
@@ -221,80 +224,9 @@ static int32_t uninstall(const struct canopus_context_v1 *ctx, int32_t id)
     assert(id == 0 || id == 1);
     uintptr_t *slot = id == 0 ? &create_callback : &flags_callback;
     assert(*slot != 0);
+    if (fail_uninstall) return CANOPUS_SVC_ERR_STATE;
     *slot = 0;
     return 0;
-}
-
-static int32_t timer_create(const struct canopus_context_v1 *ctx, uint32_t interval,
-                            int periodic, canopus_timer_callback_t callback, void *data)
-{
-    (void)ctx;
-    assert(interval == 250 && periodic && data == NULL);
-    timer_callback = callback;
-    return TIMER_ID;
-}
-
-static int32_t timer_handle(const struct canopus_context_v1 *ctx, int32_t id)
-{
-    (void)ctx;
-    assert(id == TIMER_ID);
-    return 0;
-}
-
-static int32_t post(const struct canopus_context_v1 *ctx, canopus_ui_task_fn callback, void *data)
-{
-    (void)ctx;
-    assert(pending == NULL && data == NULL);
-    posts++;
-    if (fail_post) return CANOPUS_SVC_ERR_NOMEM;
-    pending = callback;
-    return 0;
-}
-
-static int32_t set_entry(const struct canopus_context_v1 *ctx, const struct canopus_ui_entry_v1 *entry)
-{
-    (void)ctx;
-    status_entry = entry;
-    return 0;
-}
-
-static int32_t begin_tree(struct canopus_ui_context_v1 *ui, struct canopus_ui_tree_v1 **tree)
-{
-    (void)ui;
-    status_text[0] = '\0';
-    *tree = NULL;
-    return 0;
-}
-
-static int32_t page(struct canopus_ui_tree_v1 *tree, uint32_t key,
-                    const struct canopus_ui_navigation_page_props_v1 *props)
-{
-    (void)tree;
-    assert(key != 0 && props->title_len == strlen(props->title));
-    return 0;
-}
-
-static int32_t text_node(struct canopus_ui_tree_v1 *tree, uint32_t key,
-                         const struct canopus_ui_text_props_v1 *props)
-{
-    (void)tree;
-    assert(key != 0 && props->text_len == strlen(props->text));
-    size_t used = strlen(status_text);
-    int count = snprintf(status_text + used, sizeof(status_text) - used, "%s\n", props->text);
-    assert(count >= 0 && (size_t)count < sizeof(status_text) - used);
-    return 0;
-}
-
-static int32_t finish_tree(struct canopus_ui_tree_v1 *tree)
-{
-    (void)tree;
-    return 0;
-}
-
-static void abort_tree(struct canopus_ui_tree_v1 *tree)
-{
-    (void)tree;
-    assert(false);
 }
 
 static const char *target_id(const struct canopus_context_v1 *ctx)
@@ -317,20 +249,17 @@ static int is_hooked(const struct canopus_context_v1 *context, uintptr_t slot)
 }
 
 static const struct canopus_hook_obj hook_service = { .install = install, .uninstall = uninstall, .is_hooked = is_hooked };
-static const struct canopus_time_obj time_service = {
-    .timer_create = timer_create, .timer_start = timer_handle, .timer_destroy = timer_handle
-};
 static const struct canopus_ui_obj ui_service = {
-    .set_entry = set_entry, .post = post, .tree_begin = begin_tree, .navigation_page = page,
+    .set_entry = set_entry, .tree_begin = begin_tree, .navigation_page = page,
     .text = text_node, .end = finish_tree, .tree_commit = finish_tree, .tree_abort = abort_tree
 };
 static const struct canopus_services_v1 services = {
     .struct_size = sizeof(services),
-    .group_version = { [CANOPUS_SVC_SYSTEM] = 1, [CANOPUS_SVC_TIME] = 1, [CANOPUS_SVC_HOOK] = 1 }
+    .group_version = { [CANOPUS_SVC_SYSTEM] = 1, [CANOPUS_SVC_HOOK] = 1 }
 };
 static const struct canopus_context_v1 ctx = {
     .struct_size = sizeof(ctx), .services = &services,
-    .system = &system_service, .time = &time_service, .hook = &hook_service, .ui = &ui_service
+    .system = &system_service, .hook = &hook_service, .ui = &ui_service
 };
 
 static void construct(enum constructor_path next)
@@ -340,59 +269,39 @@ static void construct(enum constructor_path next)
     assert(flags_callback == 0 || flags_registered);
 }
 
-static void check_status(const char *expected)
-{
-    assert(status_entry && status_entry->on_open(&ctx, NULL, NULL) == 0);
-    assert(strstr(status_text, expected) != NULL);
-}
-
-static void tick_and_dispatch(void)
-{
-    timer_callback(&ctx, TIMER_ID, NULL);
-    assert(pending != NULL);
-    pending(&ctx, NULL);
-    pending = NULL;
-}
-
 int main(void)
 {
     const struct canopus_module_descriptor_v1 *module = ride179_host_descriptor();
+    assert(strcmp((const char *)module->module_version, "0.1.7") == 0);
+    struct canopus_context_v1 incomplete = ctx;
+    incomplete.hook = NULL;
+    assert(module->activate(&incomplete) == CANOPUS_SVC_ERR_UNSUPPORTED);
+    /* No time service and no UI post function are provided by this host. */
     assert(module->activate(&ctx) == 0 && create_callback != 0);
-    assert(ride_page_swap_179(&ride_memory_port) == RIDE_CARDS_NOT_FOUND);
-    check_status("尚未找到");
-    timer_callback(&ctx, TIMER_ID, NULL);
-    mode = 1;
-    timer_callback(&ctx, TIMER_ID, NULL);
-    assert(posts == 0 && writes == 0);
+    assert(module->activate(&ctx) == CANOPUS_SVC_ERR_STATE);
+    expect_status(&ctx, "等待户外骑行");
+    assert(writes == 0 && full_reads == 0);
 
     construct(RETURN_AND_FREE);
     assert(replacements == 1 && writes == 0);
     assert(module->deactivate(&ctx) == 0 && replacements == 1);
     assert(module->activate(&ctx) == 0);
-
     construct(DRAW);
-    assert(replacements == 3 && writes == 1);
-    check_status("实时速度已在骑行首页");
+    assert(replacements == 3 && full_reads == 1 && writes == 1);
+    expect_status(&ctx, "首绘已触发");
+    invoke_provider(8);
+    invoke_provider(9);
+    assert(full_reads == 1 && writes == 1);
 
     construct(SKIP_FLAGS);
-    heap[CARDS - ROOT] = 42;
-    tick_and_dispatch();
+    expect_status(&ctx, "未收到有效首绘");
     assert(writes == 1);
-    check_status("布局不匹配");
-    page_begin();
-    tick_and_dispatch();
-    assert(writes == 2);
-    tick_and_dispatch();
-    assert(writes == 2);
-    check_status("实时速度已在骑行首页");
-
     construct(RETURN_WITH_LIVE_PROVIDER);
     assert(replacements == 4);
     assert(module->deactivate(&ctx) == 0 && status_entry == NULL);
     assert(replacements == 4 && create_callback == 0);
     invoke_provider(9);
-    assert(replacements == 5 && writes == 2);
-
+    assert(replacements == 5 && writes == 1);
     path = FAIL_CREATE;
     assert(module->activate(&ctx) == CANOPUS_SVC_ERR_NOMEM && create_callback == 0);
     path = DRAW;
@@ -402,94 +311,64 @@ int main(void)
     };
     for (size_t i = 0; i < sizeof(skipped_paths) / sizeof(skipped_paths[0]); i++) {
         construct(skipped_paths[i]);
-        assert(writes == 2);
+        assert(writes == 1);
         if (skipped_paths[i] == STALE_PARAMETERS) {
             assert(provider_callback != RIDE_PROVIDER_DRAW_METHOD);
             invoke_provider(9);
             assert(provider_callback == RIDE_PROVIDER_DRAW_METHOD);
         }
     }
-    /* Stale draw must forward without consuming the following valid draw. */
+
     construct(STALE_THEN_DRAW);
-    assert(writes == 3);
-    unsigned baseline = full_reads;
-    unsigned before_posts = posts;
-    for (unsigned i = 0; i < 240; i++) tick_and_dispatch();
-    assert(full_reads - baseline == 15 && writes == 3);
-    assert(posts - before_posts == 240);
-    heap[CARDS - ROOT] = 42;
-    for (unsigned i = 0; i < 16; i++) tick_and_dispatch();
-    check_status("布局不匹配");
-    heap[CARDS - ROOT] = 4;
-    tick_and_dispatch();
-    check_status("实时速度已在骑行首页");
-    page_exists = false;
-    before_posts = posts;
-    for (unsigned i = 0; i < 240; i++) timer_callback(&ctx, TIMER_ID, NULL);
-    assert(posts == before_posts);
-    /* Reuse identical addresses, reset IDs, and retry a failed write. */
-    page_begin();
+    assert(writes == 2 && full_reads == 2);
+    construct(OTHER_SPORT);
+    assert(writes == 2 && full_reads == 2);
+    construct(BAD_LAYOUT);
+    expect_status(&ctx, "布局不匹配");
+    construct(ALREADY_SET);
+    expect_status(&ctx, "实时速度已在首页");
+    assert(writes == 2);
     fail_write = true;
-    tick_and_dispatch();
-    assert(writes == 3);
+    construct(DRAW);
+    expect_status(&ctx, "写入失败");
     fail_write = false;
-    tick_and_dispatch();
-    assert(writes == 4);
-    put(CARDS + 12, 5);
-    put(CARDS + 48, 19);
-    tick_and_dispatch();
-    assert(writes == 5);
-    mode = 1;
-    before_posts = posts;
-    timer_callback(&ctx, TIMER_ID, NULL);
-    assert(posts == before_posts);
-    mode = 6;
-    tick_and_dispatch();
-    fail_post = true;
-    timer_callback(&ctx, TIMER_ID, NULL);
-    assert(pending == NULL);
-    fail_post = false;
-    tick_and_dispatch();
+    assert(writes == 2);
+    /* Only the next native page creation can retry, even at the same address. */
+    construct(DRAW);
+    assert(writes == 3);
     assert(module->deactivate(&ctx) == 0);
-    /* Only a manager-registered conflict permits degraded activation. */
+
     flags_callback = (uintptr_t)native_flags;
     assert(module->activate(&ctx) == CANOPUS_SVC_ERR_UNSUPPORTED);
     flags_registered = true;
     assert(module->activate(&ctx) == 0);
-    check_status("兜底");
-    assert(strstr(status_text, "尚未找到") != NULL);
+    expect_status(&ctx, "回调不可用");
     construct(SKIP_FLAGS);
-    tick_and_dispatch();
-    assert(writes == 6 && flags_callback == (uintptr_t)native_flags);
-    check_status("兜底");
-    assert(strstr(status_text, "实时速度已在骑行首页") != NULL);
-    heap[CARDS - ROOT] = 42;
-    for (unsigned i = 0; i < 16; i++) tick_and_dispatch();
-    check_status("兜底");
-    assert(strstr(status_text, "布局不匹配") != NULL);
-    assert(module->deactivate(&ctx) == 0);
+    assert(writes == 3 && flags_callback == (uintptr_t)native_flags);
+    expect_status(&ctx, "回调不可用");
     flags_callback = 0;
     flags_registered = false;
-    assert(module->activate(&ctx) == 0);
-    /* A registered conflict appearing after activation is also preserved. */
+    construct(DRAW);
+    assert(writes == 4);
+    expect_status(&ctx, "首绘已触发");
     flags_callback = (uintptr_t)native_flags;
     flags_registered = true;
     construct(FAIL_FLAGS);
-    check_status("兜底");
-    tick_and_dispatch();
-    assert(writes == 7 && flags_callback == (uintptr_t)native_flags);
+    expect_status(&ctx, "回调不可用");
+    assert(writes == 4 && flags_callback == (uintptr_t)native_flags);
+    assert(module->deactivate(&ctx) == 0 && status_entry == NULL);
+    assert(create_callback == 0 && flags_callback == (uintptr_t)native_flags);
     flags_callback = 0;
     flags_registered = false;
-    construct(SKIP_FLAGS);
-    timer_callback(&ctx, TIMER_ID, NULL);
-    assert(pending != NULL);
-    assert(module->deactivate(&ctx) == 0);
+    assert(module->activate(&ctx) == 0);
+    fail_uninstall = true;
+    assert(module->deactivate(&ctx) == CANOPUS_SVC_ERR_STATE && !status_entry);
+    unsigned previous = replacements;
+    construct(PASS_THROUGH);
+    assert(writes == 4 && replacements == previous && heap[CARDS - ROOT + 12] == 5);
+    fail_uninstall = false;
+    assert(module->stop(&ctx) == 0 && create_callback == 0);
     free(heap);
-    heap = NULL;
-    page_exists = provider_live = false;
-    pending(&ctx, NULL);
-    assert(writes == 7);
-    pending = NULL;
-    puts("PASS: stale then valid draw, registered conflict, address reuse, pause/resume, write/post retries, 15 audits per minute, absent page, freed and retained providers, first draw, partial failures, stale ownership, fallback, queued stop, and status");
+    puts("PASS: first draw only, no timer or UI job, stale draw, page reuse, failures, conflicts, cleanup and status");
     return 0;
 }

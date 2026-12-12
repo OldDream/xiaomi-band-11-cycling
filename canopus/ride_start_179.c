@@ -33,7 +33,7 @@ static uintptr_t original_flags;
 static int32_t create_hook = -1;
 static int32_t flags_hook = -1;
 static bool constructing;
-static bool degraded;
+static enum ride_start_event last_event;
 
 static uint32_t word(const struct ride_memory *memory, uint32_t address)
 {
@@ -70,6 +70,7 @@ static void *before_provider_draw(void *result, uint32_t provider,
             memory_port, provider, (uintptr_t)before_provider_draw, RIDE_PROVIDER_DRAW_METHOD);
         if (restored && constructing && word(memory_port, RIDE_STATE + PARAMETERS_OFFSET) == parameters &&
             ride_page_provider_179(memory_port) == provider) {
+            last_event = RIDE_FIRST_DRAW;
             apply_cards();
         }
     }
@@ -94,27 +95,26 @@ static void after_page_flags(uint32_t state, uint32_t flags)
 static void create_ride(uint32_t state, uint32_t view)
 {
     create_fn original = (create_fn)original_create;
-    if (state != RIDE_STATE || constructing) {
+    if (apply_cards == NULL || state != RIDE_STATE || constructing) {
         original(state, view);
         return;
     }
 
-    ride_page_reset_179();
     constructing = true;
-    if (word(memory_port, PAGE_FLAGS_SLOT) == PAGE_FLAGS_METHOD) {
+    if (flags_hook < 0 && word(memory_port, PAGE_FLAGS_SLOT) == PAGE_FLAGS_METHOD) {
         flags_hook = context->hook->install(context, PAGE_FLAGS_SLOT,
                                            (uintptr_t)after_page_flags,
                                            &original_flags, CANOPUS_HOOK_POINTER);
     }
-    degraded = flags_hook < 0;
+    last_event = flags_hook < 0 ? RIDE_CALLBACK_UNAVAILABLE : RIDE_DRAW_MISSED;
     original(state, view);
     (void)release_hook(&flags_hook);
     constructing = false;
 }
 
-bool ride_start_degraded_179(void)
+enum ride_start_event ride_start_event_179(void)
 {
-    return degraded;
+    return last_event;
 }
 
 int32_t ride_start_prepare_179(const struct canopus_context_v1 *ctx,
@@ -132,13 +132,14 @@ int32_t ride_start_activate_179(const struct canopus_context_v1 *ctx,
                                 const struct ride_memory *memory,
                                 void (*swap)(void))
 {
-    if (create_hook >= 0) {
+    if (create_hook >= 0 || flags_hook >= 0) {
         return CANOPUS_SVC_ERR_STATE;
     }
     context = ctx;
     memory_port = memory;
     apply_cards = swap;
-    degraded = word(memory, PAGE_FLAGS_SLOT) != PAGE_FLAGS_METHOD;
+    last_event = word(memory, PAGE_FLAGS_SLOT) == PAGE_FLAGS_METHOD
+                     ? RIDE_WAITING : RIDE_CALLBACK_UNAVAILABLE;
     create_hook = context->hook->install(context, CREATE_SLOT, (uintptr_t)create_ride,
                                         &original_create, CANOPUS_HOOK_POINTER);
     return create_hook < 0 ? create_hook : 0;
@@ -146,8 +147,10 @@ int32_t ride_start_activate_179(const struct canopus_context_v1 *ctx,
 
 int32_t ride_start_deactivate_179(void)
 {
+    /* Leave any callback still being unregistered in forwarding-only mode. */
+    constructing = false;
+    apply_cards = NULL;
     int32_t flags_result = release_hook(&flags_hook);
     int32_t create_result = release_hook(&create_hook);
-    constructing = false;
     return flags_result != 0 ? flags_result : create_result;
 }

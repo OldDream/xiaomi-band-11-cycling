@@ -1,0 +1,114 @@
+{
+  "layout": {
+    "id": "0xf003b",
+    "objects": [
+      {
+        "class": "0x2ca12e7c",
+        "box": [
+          50,
+          39,
+          112,
+          112
+        ],
+        "hidden": true,
+        "text": ""
+      },
+      {
+        "class": "0x2ca159b4",
+        "box": [
+          8,
+          140,
+          196,
+          37
+        ],
+        "hidden": true,
+        "text": "运动结束提醒"
+      },
+      {
+        "class": "0x2ca159b4",
+        "box": [
+          34,
+          22,
+          144,
+          68
+        ],
+        "hidden": false,
+        "text": "您已经结束运动了吗？"
+      },
+      {
+        "class": "0x2ca3be2c",
+        "box": [
+          0,
+          104,
+          212,
+          122
+        ],
+        "hidden": false,
+        "text": "结束运动"
+      },
+      {
+        "class": "0x2ca3be2c",
+        "box": [
+          0,
+          234,
+          212,
+          122
+        ],
+        "hidden": false,
+        "text": "暂停"
+      },
+      {
+        "class": "0x2ca3be2c",
+        "box": [
+          0,
+          364,
+          212,
+          122
+        ],
+        "hidden": false,
+        "text": "忽略"
+      }
+    ]
+  },
+  "taps": [
+    {
+      "action": "ignore",
+      "point": [
+        16,
+        378
+      ],
+      "callback_argument": 2,
+      "state": {
+        "reminder": "0x0",
+        "sport": 6,
+        "recording_view": true
+      }
+    },
+    {
+      "action": "pause",
+      "point": [
+        16,
+        247
+      ],
+      "callback_argument": 1,
+      "state": {
+        "reminder": "0x0",
+        "sport": 6,
+        "recording_view": true
+      }
+    },
+    {
+      "action": "end",
+      "point": [
+        16,
+        118
+      ],
+      "callback_argument": 0,
+      "state": {
+        "reminder": "0x0",
+        "sport": 6,
+        "recording_view": true
+      }
+    }
+  ]
+}

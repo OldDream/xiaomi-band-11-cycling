@@ -1,9 +1,13 @@
 #include "canopus_module_entry.h"
+#include "../ride_status.h"
 #include <stdbool.h>
 
 #define TARGET_ID "xiaomi-band-11-4.100.179"
 
 enum {
+    REMINDER_LAYER_SLOT = 0x200d2478,
+    REMINDER_LAYER_CLASS = 0x2ca3b9f4,
+    EVENT_CHILD_CREATED = 0x26,
     ACTIVE_REMINDER_SLOT = 0x20096038,
     RENDERED_REMINDER_KIND = 0x2008d604,
     REMINDER_ID = 0x000f003b,
@@ -35,9 +39,7 @@ enum {
     QUESTION_TOP = 22,
     FIRST_BUTTON_TOP = 104,
     BUTTON_HEIGHT = 122,
-    BUTTON_GAP = 8,
-    POLL_INTERVAL_MS = 30,
-    COMPLETED_RECHECK_TICKS = 4
+    BUTTON_GAP = 8
 };
 
 static const char target[] = TARGET_ID;
@@ -51,9 +53,14 @@ typedef void (*size_fn)(uint32_t object, int32_t width, int32_t height);
 typedef void (*flags_fn)(uint32_t object, uint32_t flags);
 typedef void (*layout_fn)(uint32_t object);
 typedef uint32_t (*font_fn)(uint32_t native_style);
+typedef void (*event_cb)(void *event);
+typedef void *(*add_event_fn)(uint32_t object, event_cb cb, uint32_t code, void *data);
+typedef int (*remove_event_fn)(uint32_t object, event_cb cb);
 typedef void (*background_fn)(uint32_t object, uint32_t rgb);
 
 #ifndef RIDE_REMINDER_HOST
+static const add_event_fn add_event = (add_event_fn)0x0c37fbedu;
+static const remove_event_fn remove_event = (remove_event_fn)0x0c37fc33u;
 static const set_style_fn set_style = (set_style_fn)0x0c383435u;
 static const align_fn align = (align_fn)0x0c38361du;
 static const size_fn set_size = (size_fn)0x0c3836d3u;
@@ -66,13 +73,12 @@ static const background_fn set_button_background = (background_fn)0x0c694577u;
 #include "host_adapter.h"
 #endif
 
-static volatile int32_t timer_id = -1;
-static volatile bool active;
-
-static uint32_t cached_reminder;
-static unsigned quiet_ticks;
-static bool pending;
+/* The .179 UI owner serializes activation, native events and posted jobs. */
+static const struct canopus_context_v1 *context;
+static uint32_t registered_layer;
+static uint32_t pending_label;
 static uintptr_t generation;
+static const char *last_status;
 
 #ifndef RIDE_REMINDER_HOST
 static uint32_t word(uint32_t address)
@@ -157,7 +163,7 @@ static uint32_t cycling_reminder(uint32_t reminder)
     }
 
     uint32_t parent = word(reminder + 4);
-    if (!heap_object(parent, 0x34) || word(parent) != REMINDER_SCREEN_CLASS ||
+    if (!is_child(parent, registered_layer, REMINDER_SCREEN_CLASS) ||
         word(parent + 0x18) != REMINDER_ID) {
         return 0;
     }
@@ -169,17 +175,17 @@ static uint32_t cycling_reminder(uint32_t reminder)
     return is_child(content, parent, REMINDER_CONTENT_CLASS) ? content : 0;
 }
 
-static void layout_reminder(uint32_t reminder)
+static bool layout_reminder(uint32_t reminder, uint32_t expected_label)
 {
     static const uint32_t backgrounds[] = {0x252525, 0x3d5263, 0xc5ef88};
     static const uint32_t foregrounds[] = {0xffe61b, 0xf5f7fa, 0x17220d};
     uint32_t content = cycling_reminder(reminder);
     if (content == 0) {
-        return;
+        return false;
     }
     uint32_t children = child_array(content, 6);
     if (children == 0) {
-        return;
+        return false;
     }
 
     uint32_t image = word(children);
@@ -188,18 +194,16 @@ static void layout_reminder(uint32_t reminder)
     if (!is_child(image, content, IMAGE_CLASS) ||
         !is_child(title, content, LABEL_CLASS) ||
         !is_child(question, content, LABEL_CLASS)) {
-        return;
+        return false;
     }
     if ((word(image + 0x2c) & FLAG_HIDDEN) != 0) {
-        cached_reminder = reminder;
-        quiet_ticks = 0;
-        return;
+        return false;
     }
     uint32_t text = word(question + 0x34);
     /* The fixed two-line layout is sized for the stock Simplified Chinese copy. */
     if (!in_heap(text, sizeof(question_text)) ||
         !same_bytes((const volatile char *)(uintptr_t)text, question_text, sizeof(question_text))) {
-        return;
+        return false;
     }
 
     uint32_t buttons[3];
@@ -207,19 +211,23 @@ static void layout_reminder(uint32_t reminder)
     for (size_t i = 0; i < 3; i++) {
         buttons[i] = word(children + 4u * (3u + i));
         if (!is_child(buttons[i], content, BUTTON_CLASS)) {
-            return;
+            return false;
         }
         labels[i] = word(buttons[i] + 0x34);
         if (!is_child(labels[i], buttons[i], BUTTON_LABEL_CLASS)) {
-            return;
+            return false;
         }
+    }
+
+    if (labels[2] != expected_label) {
+        return false;
     }
 
     /* These are the firmware's own 26 px and 32 px fonts. */
     uint32_t question_font = resolve_font(QUESTION_FONT_STYLE);
     uint32_t button_font = resolve_font(ACTION_FONT_STYLE);
     if (!heap_object(question_font, 0x20) || !heap_object(button_font, 0x20)) {
-        return;
+        return false;
     }
 
     set_style(question, STYLE_WIDTH, QUESTION_WIDTH, PART_MAIN);
@@ -239,61 +247,73 @@ static void layout_reminder(uint32_t reminder)
     add_flags(title, FLAG_HIDDEN);
     add_flags(image, FLAG_HIDDEN);
     update_layout(content);
-    cached_reminder = reminder;
-    quiet_ticks = 0;
+    return true;
 }
 
 static bool eligible(void)
 {
-    return halfword(RENDERED_REMINDER_KIND) == REMINDER_KIND &&
-           word(SPORTS_VIEW_KIND) == OUTDOOR_CYCLING &&
-           heap_object(word(SPORTS_VIEW_ROOT), 4) &&
-           heap_object(word(ACTIVE_REMINDER_SLOT), 0x38);
+    return word(REMINDER_LAYER_SLOT) == registered_layer &&
+           halfword(RENDERED_REMINDER_KIND) == REMINDER_KIND &&
+           word(SPORTS_VIEW_KIND) == OUTDOOR_CYCLING;
 }
 
-static void refresh_on_ui(const struct canopus_context_v1 *ctx, void *data)
+static void finish_creation(const struct canopus_context_v1 *ctx, void *data)
 {
-    (void)ctx;
-    if ((uintptr_t)data != generation) {
-        return;
-    }
-    pending = false;
-    if (active && eligible()) {
-        cached_reminder = 0;
-        uint32_t reminder = word(ACTIVE_REMINDER_SLOT);
-        layout_reminder(reminder);
+    if (context != ctx || (uintptr_t)data != generation || pending_label == 0) return;
+    uint32_t expected = pending_label;
+    pending_label = 0;
+    /* Reacquire the live tree. The saved identity is never dereferenced. */
+    if (eligible() && layout_reminder(word(ACTIVE_REMINDER_SLOT), expected)) {
+        last_status = "按钮创建已触发，三个按钮已放大。";
+    } else {
+        last_status = "收到创建事件，提醒已关闭或布局不匹配。";
     }
 }
 
-static void refresh(const struct canopus_context_v1 *ctx, int32_t id, void *data)
+static void on_child_created(void *event)
+{
+    /* On .179 CHILD_CREATED bubbles to the popup layer. Word 0 is the
+     * current target, 1 the original parent, 4 the newly created child. */
+    const uint32_t *fields = event;
+    if (context == NULL || fields[0] != registered_layer || !eligible()) return;
+    uint32_t button = fields[1];
+    uint32_t label = fields[4];
+    if (!is_child(label, button, BUTTON_LABEL_CLASS)) return;
+    uint32_t content = cycling_reminder(word(ACTIVE_REMINDER_SLOT));
+    if (!content || !is_child(button, content, BUTTON_CLASS)) return;
+    uint32_t children = child_array(content, 6);
+    if (!children || word(children + 20) != button) return;
+
+    /* The native constructor fills the label pointer and styles after its
+     * creation event. Finish once on the UI owner after that call returns. */
+    bool already_queued = pending_label != 0;
+    pending_label = label;
+    if (already_queued) return;
+    last_status = "收到按钮创建事件，等待原厂完成布局。";
+    if (context->ui->post(context, finish_creation, (void *)generation) != 0) {
+        pending_label = 0;
+        last_status = "收到按钮创建事件，界面任务提交失败。";
+    }
+}
+
+static int32_t open_status(const struct canopus_context_v1 *ctx,
+                           struct canopus_ui_context_v1 *ui, void *data)
 {
     (void)data;
-    if (!active || id != timer_id) {
-        return;
-    }
-    if (!eligible()) {
-        cached_reminder = 0;
-        quiet_ticks = 0;
-        return;
-    }
-    /* Cached addresses are identities only: never dereference old UI objects.
-       Reacquire the live tree on the UI thread at most every 120 ms once done. */
-    if (cached_reminder == word(ACTIVE_REMINDER_SLOT) && ++quiet_ticks < COMPLETED_RECHECK_TICKS) {
-        return;
-    }
-    if (!pending) {
-        pending = true;
-        if (ctx->ui->post(ctx, refresh_on_ui, (void *)generation) != 0) {
-            pending = false;
-        }
-    }
+    return ride_status_page(ctx, ui, "结束提醒", last_status);
 }
+
+static const struct canopus_ui_entry_v1 status_entry = {
+    .struct_size = sizeof(status_entry),
+    .label = "结束提醒状态",
+    .on_open = open_status
+};
 
 static int32_t prepare(const struct canopus_context_v1 *ctx)
 {
     if (!canopus_services_has(ctx, CANOPUS_SVC_SYSTEM, 1) ||
-        !canopus_services_has(ctx, CANOPUS_SVC_TIME, 1) ||
         ctx->struct_size < offsetof(struct canopus_context_v1, ui) + sizeof(ctx->ui) ||
+        ctx->system == NULL || ctx->system->target_id == NULL || ctx->system->is_safe_mode == NULL ||
         ctx->ui == NULL || ctx->ui->post == NULL ||
         ctx->system->is_safe_mode(ctx) ||
         !same_bytes(ctx->system->target_id(ctx), target, sizeof(target)) ||
@@ -306,41 +326,39 @@ static int32_t prepare(const struct canopus_context_v1 *ctx)
 
 static int32_t deactivate(const struct canopus_context_v1 *ctx)
 {
-    active = false;
-    ++generation;
-    pending = false;
-    cached_reminder = 0;
-    quiet_ticks = 0;
-    if (timer_id < 0) {
-        return 0;
+    if (registered_layer == 0) return 0;
+    if (context != NULL) {
+        context = NULL;
+        pending_label = 0;
+        ride_status_register(ctx, NULL);
     }
-    int32_t result = ctx->time->timer_destroy(ctx, timer_id);
-    if (result == 0) {
-        timer_id = -1;
+    /* Keep the registration for a cleanup retry if the owner is still live. */
+    uint32_t layer = word(REMINDER_LAYER_SLOT);
+    if (layer == registered_layer && word(layer) == REMINDER_LAYER_CLASS &&
+        !remove_event(layer, on_child_created)) {
+        return CANOPUS_SVC_ERR_STATE;
     }
-    return result;
+    registered_layer = 0;
+    return 0;
 }
 
 static int32_t activate(const struct canopus_context_v1 *ctx)
 {
-    if (timer_id >= 0) {
-        return CANOPUS_SVC_ERR_STATE;
-    }
+    if (registered_layer != 0) return CANOPUS_SVC_ERR_STATE;
     int32_t result = prepare(ctx);
-    if (result != 0) {
-        return result;
+    if (result != 0) return result;
+    uint32_t layer = word(REMINDER_LAYER_SLOT);
+    if (!heap_object(layer, 0x38) || word(layer) != REMINDER_LAYER_CLASS) {
+        return CANOPUS_SVC_ERR_UNSUPPORTED;
     }
-    timer_id = ctx->time->timer_create(ctx, POLL_INTERVAL_MS, 1, refresh, NULL);
-    if (timer_id < 0) {
-        return timer_id;
-    }
-    result = ctx->time->timer_start(ctx, timer_id);
-    if (result != 0) {
-        (void)deactivate(ctx);
-        return result;
+    if (!add_event(layer, on_child_created, EVENT_CHILD_CREATED, NULL)) {
+        return CANOPUS_SVC_ERR_NOMEM;
     }
     ++generation;
-    active = true;
+    registered_layer = layer;
+    context = ctx;
+    last_status = "等待户外骑行的三按钮提醒。";
+    ride_status_register(ctx, &status_entry);
     return 0;
 }
 
@@ -356,7 +374,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_end_prompt",
-    .module_version = "0.1.1",
+    .module_version = "0.1.3",
     .build_id = "ride-end-reminder-179",
     .target_id = TARGET_ID,
     .prepare = prepare,

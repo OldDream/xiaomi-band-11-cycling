@@ -1,16 +1,14 @@
 #include "canopus_module_entry.h"
-#include "canopus_ui.h"
+#include "ride_status.h"
 #include "ride_page_179.h"
 #include "ride_start_179.h"
 
 enum {
-    POLL_INTERVAL_MS = 250,
     FIRMWARE_BUILD_ADDRESS = 0x0ca0a836
 };
 
 static const char target[] = "xiaomi-band-11-4.100.179";
 static const char firmware_build[] = "user-4.100.179-cn-202609302100\n";
-static int32_t timer_id = -1;
 static bool active;
 static enum ride_cards_result last_result = RIDE_CARDS_NOT_FOUND;
 
@@ -87,11 +85,9 @@ static bool same_target(const char *value)
 static int32_t prepare(const struct canopus_context_v1 *ctx)
 {
     if (!canopus_services_has(ctx, CANOPUS_SVC_SYSTEM, 1) ||
-        !canopus_services_has(ctx, CANOPUS_SVC_TIME, 1) ||
         !canopus_services_has(ctx, CANOPUS_SVC_HOOK, 1) ||
-        ctx->hook->install == NULL || ctx->hook->uninstall == NULL ||
-        ctx->struct_size < offsetof(struct canopus_context_v1, ui) + sizeof(ctx->ui) ||
-        ctx->ui == NULL || ctx->ui->post == NULL ||
+        ctx->system == NULL || ctx->system->target_id == NULL || ctx->system->is_safe_mode == NULL ||
+        ctx->hook == NULL || ctx->hook->install == NULL || ctx->hook->uninstall == NULL ||
         !same_target(ctx->system->target_id(ctx)) ||
         ctx->system->is_safe_mode(ctx)) {
         return CANOPUS_SVC_ERR_UNSUPPORTED;
@@ -107,27 +103,30 @@ static int32_t prepare(const struct canopus_context_v1 *ctx)
 
 static void apply_cards(void)
 {
-    enum ride_cards_result result = ride_page_swap_179(&ride_memory_port);
-    if (result != RIDE_CARDS_NOT_FOUND) {
-        last_result = result;
-    }
+    last_result = ride_page_swap_179(&ride_memory_port);
 }
 
-static void refresh_on_ui(const struct canopus_context_v1 *ctx, void *data)
+static const char *status_message(void)
 {
-    (void)ctx;
-    (void)data;
-    if (active) {
-        apply_cards();
+    switch (ride_start_event_179()) {
+    case RIDE_WAITING:
+        return "等待户外骑行首页首次绘制。";
+    case RIDE_CALLBACK_UNAVAILABLE:
+        return "页面回调不可用，未交换速度与里程。";
+    case RIDE_DRAW_MISSED:
+        return "页面已创建，未收到有效首绘。";
+    case RIDE_FIRST_DRAW:
+        break;
     }
-}
-
-static void refresh(const struct canopus_context_v1 *ctx, int32_t id, void *data)
-{
-    (void)data;
-    if (active && id == timer_id &&
-        ride_page_is_outdoor_179(&ride_memory_port) && ride_page_present_179(&ride_memory_port)) {
-        (void)ctx->ui->post(ctx, refresh_on_ui, NULL);
+    switch (last_result) {
+    case RIDE_CARDS_UPDATED:
+        return "骑行首绘已触发，速度和里程已交换。";
+    case RIDE_CARDS_ALREADY_SET:
+        return "骑行首绘时，实时速度已在首页。";
+    case RIDE_CARDS_INCOMPATIBLE:
+        return "骑行首绘时布局不匹配或写入失败，已跳过。";
+    default:
+        return "骑行首绘时未找到户外骑行数据页。";
     }
 }
 
@@ -135,44 +134,7 @@ static int32_t open_status(const struct canopus_context_v1 *ctx,
                            struct canopus_ui_context_v1 *ui, void *data)
 {
     (void)data;
-    static const char title[] = "实时速度";
-    static const char waiting[] = "尚未找到户外骑行数据页。";
-    static const char skipped[] = "上次检查时数据布局不匹配。请使用原厂默认骑行数据项。";
-    static const char applied[] = "上次检查时实时速度已在骑行首页。";
-    static const char fallback[] = "已启用兜底检查，首页可能稍后显示实时速度。";
-    const struct canopus_ui_navigation_page_props_v1 page = {
-        .struct_size = sizeof(page),
-        .title = title,
-        .title_len = sizeof(title) - 1
-    };
-    struct canopus_ui_text_props_v1 status = {
-        .struct_size = sizeof(status),
-        .text = waiting,
-        .text_len = sizeof(waiting) - 1,
-        .style = CANOPUS_UI_TEXT_BODY
-    };
-    if (last_result == RIDE_CARDS_INCOMPATIBLE) {
-        status.text = skipped;
-        status.text_len = sizeof(skipped) - 1;
-    } else if (last_result != RIDE_CARDS_NOT_FOUND) {
-        status.text = applied;
-        status.text_len = sizeof(applied) - 1;
-    }
-
-    struct canopus_ui_tree_v1 *tree;
-    int32_t rc = ctx->ui->tree_begin(ui, &tree);
-    if (rc != CANOPUS_UI_OK) return rc;
-    rc = ctx->ui->navigation_page(tree, 1, &page);
-    if (rc == CANOPUS_UI_OK) rc = ctx->ui->text(tree, 2, &status);
-    if (rc == CANOPUS_UI_OK && ride_start_degraded_179()) {
-        status.text = fallback;
-        status.text_len = sizeof(fallback) - 1;
-        rc = ctx->ui->text(tree, 3, &status);
-    }
-    if (rc == CANOPUS_UI_OK) rc = ctx->ui->end(tree);
-    if (rc == CANOPUS_UI_OK) return ctx->ui->tree_commit(tree);
-    ctx->ui->tree_abort(tree);
-    return rc;
+    return ride_status_page(ctx, ui, "实时速度", status_message());
 }
 
 static const struct canopus_ui_entry_v1 status_entry = {
@@ -183,7 +145,7 @@ static const struct canopus_ui_entry_v1 status_entry = {
 
 static int32_t activate(const struct canopus_context_v1 *ctx)
 {
-    if (timer_id >= 0) {
+    if (active) {
         return CANOPUS_SVC_ERR_STATE;
     }
 
@@ -197,50 +159,18 @@ static int32_t activate(const struct canopus_context_v1 *ctx)
         return result;
     }
 
-    timer_id = ctx->time->timer_create(ctx, POLL_INTERVAL_MS, 1, refresh, NULL);
-    if (timer_id < 0) {
-        (void)ride_start_deactivate_179();
-        return timer_id;
-    }
-    result = ctx->time->timer_start(ctx, timer_id);
-    if (result != 0) {
-        if (ctx->time->timer_destroy(ctx, timer_id) == 0) {
-            timer_id = -1;
-        }
-        (void)ride_start_deactivate_179();
-        return result;
-    }
-    ride_page_reset_179();
-    last_result = RIDE_CARDS_NOT_FOUND;
     active = true;
-    if (ctx->ui->set_entry != NULL && ctx->ui->tree_begin != NULL &&
-        ctx->ui->tree_commit != NULL && ctx->ui->tree_abort != NULL &&
-        ctx->ui->navigation_page != NULL && ctx->ui->text != NULL &&
-        ctx->ui->end != NULL) {
-        (void)ctx->ui->set_entry(ctx, &status_entry);
-    }
+    ride_status_register(ctx, &status_entry);
     return 0;
 }
 
 static int32_t deactivate(const struct canopus_context_v1 *ctx)
 {
-    if (active && ctx->ui->set_entry != NULL) {
-        (void)ctx->ui->set_entry(ctx, NULL);
+    if (active) {
+        ride_status_register(ctx, NULL);
+        active = false;
     }
-    active = false;
-    int32_t result = ride_start_deactivate_179();
-    if (timer_id >= 0) {
-        int32_t timer_result = ctx->time->timer_destroy(ctx, timer_id);
-        if (timer_result == 0) {
-            timer_id = -1;
-        }
-        if (result == 0) {
-            result = timer_result;
-        }
-    }
-    /* The manager applies disable/remove on reboot. Stop new activity here
-     * without trying to access a page from the teardown context. */
-    return result;
+    return ride_start_deactivate_179();
 }
 
 static int32_t query(struct canopus_status_writer_v1 *writer)
@@ -255,7 +185,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_card_swap",
-    .module_version = "0.1.5",
+    .module_version = "0.1.7",
     .build_id = "ride-card-swap-179",
     .target_id = "xiaomi-band-11-4.100.179",
     .prepare = prepare,

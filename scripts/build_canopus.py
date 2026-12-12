@@ -129,7 +129,8 @@ def main():
             packages = []
             for relative in ("canopus", "canopus/ride_end_reminder"):
                 original = ROOT / relative
-                project = temporary / original.name
+                # Keep the reminder's relative include of the shared status page.
+                project = temporary / relative
                 shutil.copytree(
                     original, project,
                     ignore=shutil.ignore_patterns(
