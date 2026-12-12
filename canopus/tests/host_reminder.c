@@ -21,6 +21,14 @@ static uint16_t kind = 0x3b;
 static unsigned posts, writes, layouts, heap_reads;
 static unsigned word_reads, kind_reads;
 static int lefts[3], widths[3], heights[3], tops[3];
+static unsigned radius[3][2];
+static int bottom_padding;
+static int title_top, title_height;
+static uint32_t title_opacity;
+enum {
+    CLICKABLE = 1u << 1, SCROLLABLE = 1u << 4, ELASTIC = 1u << 5,
+    MOMENTUM = 1u << 6, FLOATING = 1u << 18
+};
 static void (*creation_event)(void *);
 static uint32_t layer = LAYER;
 static bool fail_registration;
@@ -94,10 +102,16 @@ static int button_index(uint32_t object)
 
 void set_style(uint32_t object, uint32_t property, uint32_t value, uint32_t selector)
 {
-    (void)object;
-    (void)property;
-    (void)value;
-    (void)selector;
+    if (object == CONTENT) {
+        assert(property == 17 && selector == 0);
+        bottom_padding = (int)value;
+    } else if (object == TITLE) {
+        assert(property == 95 && selector == 0);
+        title_opacity = value;
+    } else if (property == 12) {
+        assert(selector == 0 || selector == 0x20);
+        radius[button_index(object)][selector == 0x20] = value;
+    }
     ++writes;
 }
 
@@ -107,6 +121,8 @@ void align(uint32_t object, uint32_t mode, int32_t x, int32_t y)
     ++writes;
     if (object == QUESTION) {
         assert(y == 22);
+    } else if (object == TITLE) {
+        title_top = y;
     } else {
         int index = button_index(object);
         lefts[index] = 0;
@@ -116,6 +132,12 @@ void align(uint32_t object, uint32_t mode, int32_t x, int32_t y)
 
 void set_size(uint32_t object, int32_t width, int32_t height)
 {
+    if (object == TITLE) {
+        assert(width == 212);
+        title_height = height;
+        ++writes;
+        return;
+    }
     int index = button_index(object);
     widths[index] = width;
     heights[index] = height;
@@ -128,9 +150,27 @@ void add_flags(uint32_t object, uint32_t flags)
     ++writes;
 }
 
+void clear_flags(uint32_t object, uint32_t flags)
+{
+    assert(object == CONTENT && flags == (ELASTIC | MOMENTUM));
+    put(object + 0x2c, word(object + 0x2c) & ~flags);
+    ++writes;
+}
+
 void update_layout(uint32_t object)
 {
     assert(object == CONTENT);
+    assert(bottom_padding == 0);
+    assert(tops[2] + heights[2] + bottom_padding == 520);
+    assert(word(CONTENT + 0x2c) == (SCROLLABLE | CLICKABLE));
+    assert(title_opacity == 0 && title_top == 520 && title_height == 1);
+    assert((word(TITLE + 0x2c) & (1u | FLOATING)) == 0);
+    assert(word(QUESTION + 0x2c) == FLOATING);
+    for (int i = 0; i < 3; ++i) {
+        assert(radius[i][0] == 0 && radius[i][1] == 0);
+        uint32_t flags = word(BUTTON + 0x100 * i + 0x2c);
+        assert(flags == (CLICKABLE | FLOATING));
+    }
     ++writes;
     ++layouts;
     if (replace_slot_during_layout) {
@@ -167,6 +207,11 @@ static void children(uint32_t object, uint32_t attributes, uint32_t child_array,
 static void build(void)
 {
     memset(heap, 0, sizeof(heap));
+    memset(radius, 0xff, sizeof(radius));
+    bottom_padding = 20;
+    title_top = 140;
+    title_height = 37;
+    title_opacity = 255;
     slot = REM;
     sport = 6;
     kind = 0x3b;
@@ -184,6 +229,7 @@ static void build(void)
     children(SCREEN, ATTR, ARRAY, 1);
     put(ARRAY, CONTENT);
     object(CONTENT, 0x2ca3bbec, SCREEN);
+    put(CONTENT + 0x2c, CLICKABLE | SCROLLABLE | ELASTIC | MOMENTUM);
     children(CONTENT, ATTR + 0x40, ARRAY + 0x40, 6);
     object(IMAGE, 0x2ca12e7c, CONTENT);
     object(TITLE, 0x2ca159b4, CONTENT);
@@ -197,6 +243,7 @@ static void build(void)
         uint32_t button = BUTTON + 0x100 * i;
         uint32_t label = LABEL + 0x100 * i;
         object(button, 0x2ca3be2c, CONTENT);
+        put(button + 0x2c, CLICKABLE);
         object(label, 0x2ca3be08, button);
         put(button + 0x34, label);
         /* Native action identities must survive layout, including the first layout. */
@@ -319,7 +366,7 @@ static void actions(void)
 int main(void)
 {
     const struct canopus_module_descriptor_v1 *module = reminder_host_descriptor();
-    assert(strcmp((const char *)module->module_version, "0.1.4") == 0);
+    assert(strcmp((const char *)module->module_version, "0.1.7") == 0);
     build();
     struct canopus_context_v1 incomplete = ctx;
     incomplete.system = NULL;
@@ -376,6 +423,7 @@ int main(void)
     assert(hit(106, 340) == -1 && hit(106, 347) == -1);
     assert(hit(106, 348) == PAUSE_ACTION && hit(106, 428) == IGNORE_ACTION);
     assert(hit(105, 491) == IGNORE_ACTION);
+    assert(tops[IGNORE_ACTION] + heights[IGNORE_ACTION] + bottom_padding == 520);
     for (int index = 0; index < 20; index++) {
         last_label_created();
     }
@@ -383,7 +431,7 @@ int main(void)
     dispatch();
     assert(layouts == 1);
     for (int i = 0; i < 3; i++) {
-        assert(widths[i] == 212 && heights[i] == (i == IGNORE_ACTION ? 136 : 122));
+        assert(widths[i] == 212 && heights[i] == (i == IGNORE_ACTION ? 156 : 122));
         assert(tops[i] == 104 + 130 * i);
     }
 
@@ -394,9 +442,12 @@ int main(void)
     assert(hit(106, 234) == 1 && hit(106, 355) == 1);
     assert(hit(106, 356) == -1 && hit(106, 363) == -1);
     assert(hit(106, 364) == 2 && hit(106, 485) == 2);
+    assert(hit(0, 364) == IGNORE_ACTION && hit(211, 364) == IGNORE_ACTION);
     assert(hit(105, 486) == IGNORE_ACTION && hit(105, 491) == IGNORE_ACTION);
     assert(hit(0, 499) == IGNORE_ACTION && hit(211, 499) == IGNORE_ACTION);
-    assert(hit(105, 500) == -1);
+    assert(hit(105, 500) == IGNORE_ACTION && hit(105, 519) == IGNORE_ACTION);
+    assert(hit(105, 520) == -1);
+    assert(tops[IGNORE_ACTION] + heights[IGNORE_ACTION] + bottom_padding == 520);
     assert(hit(0, 300) == 1 && hit(211, 300) == 1 && hit(212, 300) == -1);
     actions();
     expect_status(&ctx, "三个按钮已放大");
@@ -437,6 +488,9 @@ int main(void)
     kind = 0x3b;
     last_label_created();
     assert(!queued && writes == writes_before && hit(106, 300) == END_ACTION);
+    assert(bottom_padding == 20);
+    assert(title_opacity == 255 && title_top == 140 && title_height == 37);
+    assert(word(CONTENT + 0x2c) == (CLICKABLE | SCROLLABLE | ELASTIC | MOMENTUM));
 
     /* Re-check the live popup and child identity at dispatch. */
     const uint32_t changed[] = {
@@ -499,6 +553,6 @@ int main(void)
     assert(module->activate(&ctx) == CANOPUS_SVC_ERR_STATE);
     fail_remove = false;
     assert(module->stop(&ctx) == 0 && !creation_event);
-    puts("PASS: final label event only, one UI job, native hit areas, same-address reopen, filters and cleanup");
+    puts("PASS: final label event, one UI job, pinned controls, drag recognition layout, native hit areas, reopen, filters and cleanup");
     return 0;
 }

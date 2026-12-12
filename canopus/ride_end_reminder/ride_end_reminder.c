@@ -28,19 +28,25 @@ enum {
     ACTION_FONT_STYLE = 0x200c4730,
     ALIGN_TOP_MID = 2,
     FLAG_HIDDEN = 1,
+    FLAG_SCROLL_ELASTIC = 1u << 5,
+    FLAG_SCROLL_MOMENTUM = 1u << 6,
+    FLAG_FLOATING = 1u << 18,
     PART_MAIN = 0,
     STATE_PRESSED = 0x20,
     STYLE_WIDTH = 1,
     STYLE_RADIUS = 12,
+    STYLE_PAD_BOTTOM = 17,
     STYLE_TEXT_COLOR = 88,
     STYLE_TEXT_FONT = 90,
+    STYLE_OPA = 95,
     SCREEN_WIDTH = 212,
     QUESTION_WIDTH = 144,
     QUESTION_TOP = 22,
     FIRST_BUTTON_TOP = 104,
     BUTTON_HEIGHT = 122,
-    IGNORE_BUTTON_HEIGHT = BUTTON_HEIGHT + 14, /* Keep the stock bottom row at y=499. */
-    BUTTON_GAP = 8
+    BUTTON_GAP = 8,
+    SCREEN_HEIGHT = 520,
+    IGNORE_BUTTON_HEIGHT = SCREEN_HEIGHT - FIRST_BUTTON_TOP - 2 * (BUTTON_HEIGHT + BUTTON_GAP)
 };
 
 static const char target[] = TARGET_ID;
@@ -66,6 +72,7 @@ static const set_style_fn set_style = (set_style_fn)0x0c383435u;
 static const align_fn align = (align_fn)0x0c38361du;
 static const size_fn set_size = (size_fn)0x0c3836d3u;
 static const flags_fn add_flags = (flags_fn)0x0c38221bu;
+static const flags_fn clear_flags = (flags_fn)0x0c3822a7u;
 static const layout_fn update_layout = (layout_fn)0x0c383f01u;
 static const font_fn resolve_font = (font_fn)0x0c509355u;
 static const background_fn set_button_background = (background_fn)0x0c694577u;
@@ -176,6 +183,26 @@ static uint32_t cycling_reminder(uint32_t reminder)
     return is_child(content, parent, REMINDER_CONTENT_CLASS) ? content : 0;
 }
 
+static void pin_reminder(uint32_t content, uint32_t title, uint32_t question,
+                         const uint32_t buttons[3])
+{
+    /* The full-height Ignore button uses the stock 20 px bottom inset. */
+    set_style(content, STYLE_PAD_BOTTOM, 0, PART_MAIN);
+    clear_flags(content, FLAG_SCROLL_ELASTIC | FLAG_SCROLL_MOMENTUM);
+    add_flags(question, FLAG_FLOATING);
+    for (size_t i = 0; i < 3; i++) {
+        add_flags(buttons[i], FLAG_FLOATING);
+    }
+
+    /* With zero scroll range .179 can count a drag within a button as a tap.
+     * Keep one transparent row for the native gesture recognizer using the
+     * redundant title. HIDDEN would exclude it from the scroll bounds.
+     * Only this row can move. No touch callbacks or timers are needed. */
+    set_style(title, STYLE_OPA, 0, PART_MAIN);
+    set_size(title, SCREEN_WIDTH, 1);
+    align(title, ALIGN_TOP_MID, 0, SCREEN_HEIGHT);
+}
+
 static bool layout_reminder(uint32_t reminder, uint32_t expected_label)
 {
     static const uint32_t backgrounds[] = {0x252525, 0x3d5263, 0xc5ef88};
@@ -236,6 +263,8 @@ static bool layout_reminder(uint32_t reminder, uint32_t expected_label)
     set_style(question, STYLE_TEXT_COLOR, 0xffffff, PART_MAIN);
     align(question, ALIGN_TOP_MID, 0, QUESTION_TOP);
 
+    /* Keep the top corners square. Only the q66 panel rounds the bottom
+     * of Ignore, which extends to the last row of the display. */
     for (size_t i = 0; i < 3; i++) {
         set_size(buttons[i], SCREEN_WIDTH, i == 2 ? IGNORE_BUTTON_HEIGHT : BUTTON_HEIGHT);
         align(buttons[i], ALIGN_TOP_MID, 0, FIRST_BUTTON_TOP + (BUTTON_HEIGHT + BUTTON_GAP) * (int32_t)i);
@@ -245,7 +274,7 @@ static bool layout_reminder(uint32_t reminder, uint32_t expected_label)
         set_style(labels[i], STYLE_TEXT_FONT, button_font, PART_MAIN);
         set_style(labels[i], STYLE_TEXT_COLOR, foregrounds[i], PART_MAIN);
     }
-    add_flags(title, FLAG_HIDDEN);
+    pin_reminder(content, title, question, buttons);
     add_flags(image, FLAG_HIDDEN);
     update_layout(content);
     return true;
@@ -376,7 +405,7 @@ static const struct canopus_module_descriptor_v1 descriptor = {
     .abi_minor = CANOPUS_ABI_MINOR,
     .flags = CANOPUS_FLAG_REQUIRES_UI_DISPATCHER,
     .module_id = "ride_end_prompt",
-    .module_version = "0.1.4",
+    .module_version = "0.1.7",
     .build_id = "ride-end-reminder-179",
     .target_id = TARGET_ID,
     .prepare = prepare,

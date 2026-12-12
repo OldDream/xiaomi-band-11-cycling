@@ -2,8 +2,8 @@ schema = 1
 
 [module]
 id = "ride_end_prompt"
-version = "0.1.4"
-version_code = 6
+version = "0.1.7"
+version_code = 10
 kind = "target"
 language = "c"
 lifecycle = "resident-after-activation"
@@ -16,7 +16,7 @@ sources = ["ride_end_reminder.c"]
 allowed_constants = [
     "0x0c5cb3f1", "0x0c38221b", "0x0c383435", "0x0c38361d",
     "0x0c3836d3", "0x0c383f01", "0x0c509355", "0x0c694577",
-    "0x0c37fbed", "0x0c37fc33"
+    "0x0c37fbed", "0x0c37fc33", "0x0c3822a7"
 ]
 
 [targets]

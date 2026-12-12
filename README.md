@@ -11,23 +11,23 @@
 | 模块 | 功能 | 安装包 |
 | --- | --- | --- |
 | **实时速度** `ride_card_swap` | 在户外骑行首页显示车速，保留手环原有的数值和单位。 | [下载 0.1.7 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/v0.1.7/ride_card_swap-0.1.7.canopus) |
-| **结束提醒大按钮** `ride_end_prompt` | 放大「结束运动」「暂停」「忽略」，隐藏重复标题和自行车图标。适用于简体中文界面。 | [下载 0.1.4 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.4/ride_end_prompt-0.1.4.canopus) |
+| **结束提醒大按钮** `ride_end_prompt` | 放大「结束运动」「暂停」「忽略」，让「忽略」贴合屏幕下沿。适用于简体中文界面。 | [下载 0.1.7 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.7/ride_end_prompt-0.1.7.canopus) |
 
 **升级方法**　已安装旧版的用户可用 AstroBox 直接导入对应的新包。确认模块已启用后，重启手环，再从 Canopus 表盘激活管理器。安装两个模块时，可以都导入后再重启一次。
 
 | 实时速度 · 骑行首页 | 实时速度 · 上滑一屏 | 结束提醒大按钮 |
 | :---: | :---: | :---: |
-| <img src="evidence/canopus-readiness/arm-active-main.png" width="120" alt="计时下方显示实时速度"> | <img src="evidence/canopus-readiness/arm-active-speed.png" width="120" alt="页面顶部显示里程，单位为米"> | <img src="evidence/ride-end-reminder-0.1.4.png" width="120" alt="结束运动、暂停和向下加大的浅绿色忽略按钮"> |
+| <img src="evidence/canopus-readiness/arm-active-main.png" width="120" alt="计时下方显示实时速度"> | <img src="evidence/canopus-readiness/arm-active-speed.png" width="120" alt="页面顶部显示里程，单位为米"> | <img src="evidence/ride-end-reminder-0.1.7.png" width="120" alt="结束运动、暂停和延伸到屏幕底边的浅绿色忽略按钮"> |
 
 截图来自 Mirage。模拟时未连接手机，实时速度和里程显示为 0。
 
-## 结束提醒大按钮 0.1.4 有哪些变化
+## 结束提醒大按钮 0.1.7 有哪些变化
 
-**「忽略」更容易点中了。** 骑行途中临时停下，想继续记录时，点浅绿色的「忽略」就能关掉提醒。新版把按钮向下加大了 14 像素，手指点得稍低一些也能点中。「结束运动」和「暂停」的位置与大小保持不变。
+**按住按钮上下滑，提醒页不再跟着滚动。** 问句和三个按钮都留在原位。骑行数据页仍能正常上下翻页。[查看滑动时的画面对比](canopus/ride_end_reminder/README.md#017-正式版)
 
-**减少不必要的检查。** 手环弹出其他类型的提醒时，模块会更早跳过，减少额外处理。带「立即结束」和倒计时的提醒仍保持原样。
+**「忽略」更容易点中。** 浅绿色按钮延伸到屏幕底边，贴合手环下沿的弧度。想继续记录骑行时，靠近屏幕底部轻点一下就能关掉提醒。
 
-这次只需更新结束提醒模块，已安装的实时速度 0.1.7 可以继续使用。[查看新旧按钮对比](canopus/ride_end_reminder/README.md#014-正式版)
+这次只需下载 `ride_end_prompt-0.1.7.canopus`。已安装的实时速度模块无需重装。
 
 ## 安装与使用
 
@@ -63,7 +63,7 @@
 | 模块 | 生效时的表现 |
 | --- | --- |
 | **实时速度** | 计时下方显示「实时速度（km/h）」，上滑一屏后在顶部看到「里程（米）」。静止时可看标签和单位确认位置。 |
-| **结束提醒大按钮** | 骑行中停下来，等手环弹出「结束运动／暂停／忽略」提醒。问句下方的三个按钮与屏幕同宽，最下方浅绿色的「忽略」比上面两个按钮稍高。看到「立即结束」和倒计时则是另一版提醒。 |
+| **结束提醒大按钮** | 骑行中停下来，等手环弹出「结束运动／暂停／忽略」提醒。问句下方的三个按钮与屏幕同宽，浅绿色的「忽略」一直延伸到屏幕底边。带「立即结束」和倒计时的提醒保持原样。 |
 
 骑行时也可以右滑到原厂操作页，点绿色按钮暂停或继续，长按红色按钮结束。骑完后可在小米运动健康查看已同步的距离和轨迹。骑行距离过短时，手环可能无法保存记录。
 
@@ -92,7 +92,7 @@
 
 | 遇到的问题 | 可以检查什么 |
 | --- | --- |
-| 找不到安装包下载入口 | 打开对应的发布页，从底部「Assets（附件）」下载 `.canopus` 文件。[实时速度发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) · [结束提醒大按钮发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.4) |
+| 找不到安装包下载入口 | 打开对应的发布页，从底部「Assets（附件）」下载 `.canopus` 文件。[实时速度发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) · [结束提醒大按钮发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.7) |
 | AstroBox 找不到手环 | 核对小米账号，确认手机蓝牙、定位及 AstroBox 的「附近设备」权限已开启。 |
 | 模块显示启用，界面仍和原厂一样 | 确认进入的是「户外骑行」，重启后已经用 Canopus 表盘重新激活。检查大按钮时，还要核对手环语言和提醒的三个按钮文案。 |
 | 自定义骑行数据项后，首页仍显示里程 | 模块只处理已验证的默认布局。恢复默认骑行数据项，下次开始骑行时再看首页。[实时速度状态说明](canopus/README.md#017-正式版) |
@@ -105,6 +105,7 @@
 
 | 模块 | 版本 | 更新 |
 | --- | --- | --- |
+| 结束提醒大按钮 | 0.1.7 正式版 | 按住按钮上下滑动时，问句和按钮保持在原位。「忽略」延伸到屏幕底边，贴合手环弧度。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.7) |
 | 结束提醒大按钮 | 0.1.4 正式版 | 「忽略」按钮向下加大，靠近下边缘也更容易点中。其他类型的提醒弹出时，减少不必要的检查。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.4) |
 | 实时速度 | 0.1.7 正式版 | 骑行页第一次显示时调整速度和里程的位置，取消之后的定时检查。状态页能看到本次是否交换成功。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) |
 | 结束提醒大按钮 | 0.1.3 正式版 | 手环创建提醒按钮时才放大，取消定时检查。新增状态页，能看到上一次提醒是否放大成功。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.3) |
@@ -121,7 +122,7 @@
 Both Canopus modules have been tested on a **Xiaomi Smart Band 11 (Mi Band 11)**, China standard edition (`q66cn`), firmware `4.100.179`. Other models and firmware versions have not been tested.
 
 - [**Live speed 0.1.7**](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) puts speed below the timer when the cycling page first appears. Swipe up for distance. The band keeps updating your speed as usual.
-- [**Bigger end-ride buttons 0.1.4**](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.4) makes all three buttons full width. Ignore now extends 14 pixels farther down, so it’s easier to tap near the bottom of the screen. The module also does less work when other reminders appear. Simplified Chinese UI only.
+- [**Bigger end-ride buttons 0.1.7**](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.7) keeps the question and all three full-width buttons in place when you drag a finger up or down. Ignore now reaches the curved bottom edge of the screen, making it easier to tap. Simplified Chinese UI only.
 
 Both modules now respond to events from the band. This removes repeated checks for layout changes. Battery life has not been measured.
 

@@ -2,9 +2,26 @@
 
 骑行途中停下来，手环弹出结束提醒时，屏幕上会出现三个全宽按钮。点「结束运动」或「暂停」仍执行手环原有的操作。想继续记录这次骑行，点「忽略」就能关掉提醒。
 
-**0.1.4 正式版已通过真机测试。** 适用于小米手环 11 国行标准版（`q66cn`，固件 `4.100.179`）的简体中文界面。
+**0.1.7 正式版已通过真机测试。** 适用于小米手环 11 国行标准版（`q66cn`，固件 `4.100.179`）的简体中文界面。
 
-[下载 0.1.4 正式版](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.4/ride_end_prompt-0.1.4.canopus) · [发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.4) · [首次安装](../../README.md#安装与使用)
+[下载 0.1.7 正式版](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.7/ride_end_prompt-0.1.7.canopus) · [发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.7) · [首次安装](../../README.md#安装与使用)
+
+## 0.1.7 正式版
+
+**按住按钮上下滑，提醒页不再跟着滚动。** 比如按住「忽略」往上滑，顶部的问句和三个按钮都会留在原位。松手后提醒仍然显示，骑行继续记录。想关掉提醒时，轻点「忽略」即可。
+
+| 0.1.6 测试版 · 按住「忽略」上滑 | 0.1.7 正式版 · 按住「忽略」上滑 |
+| :---: | :---: |
+| <img src="../../evidence/ride-end-reminder-0.1.6-drag.png" width="172" alt="修复前问句滑出屏幕，忽略按钮下方露出一片黑色空白"> | <img src="../../evidence/ride-end-reminder-0.1.7-drag.png" width="172" alt="修复后问句完整可见，忽略按钮保持在屏幕底部"> |
+
+**「忽略」贴合屏幕下沿。** 和上一个正式版 0.1.4 相比，浅绿色按钮向下延伸到了屏幕底边，原来的空白区域也能点了。上方两个角保持直角，下沿顺着手环屏幕的弧度收边。上图来自 Mirage 模拟器，截图为矩形，实际弧度以手环屏幕为准。
+
+「结束运动」和「暂停」的位置、大小不变。骑行数据页仍能正常上下翻页，带「立即结束」和倒计时的提醒保持原样。
+
+**从旧版升级**　用 AstroBox 直接导入 `ride_end_prompt-0.1.7.canopus`，在 Canopus 管理器中确认 `ride_end_prompt` 已启用。重启手环，再从 Canopus 表盘点「安装 Canopus」或「Run」。已安装的实时速度模块无需重装。
+
+<details>
+<summary>以往版本与测试记录</summary>
 
 ## 0.1.4 正式版
 
@@ -18,10 +35,7 @@
 
 **减少不必要的检查。** 其他类型的提醒出现时，模块会更早跳过。手环仍然决定何时弹出结束提醒，带「立即结束」和倒计时的界面保持原样。
 
-**从旧版升级**　用 AstroBox 直接导入新版，在 Canopus 管理器中确认 `ride_end_prompt` 已启用。重启手环，再从 Canopus 表盘点「安装 Canopus」或「Run」。已安装的实时速度模块无需重装。
-
-<details>
-<summary>以往版本与测试记录</summary>
+`0.1.4` 正式包 SHA-256 为 `f826e5c2e97f167361dd4d7520cadfd2acf14d61a915cdef89b92cabaee73600`。
 
 ## 0.1.3 正式版
 
@@ -65,4 +79,6 @@ Mirage 测试通过原厂入口触发提醒。之后补做了真机试测，确�
 
 两个模块使用相同的构建和宿主测试入口。[重建安装包](../README.md#重建安装包) · [运行宿主回归](../README.md#宿主回归测试)
 
-`0.1.4` 正式包 SHA-256 为 `f826e5c2e97f167361dd4d7520cadfd2acf14d61a915cdef89b92cabaee73600`。
+Mirage 回归测试中，15 次滑动和 3 次长按后拖动都没有使按钮移位，也没有触发按钮操作。分别轻点三个按钮时，均首次生效。
+
+`0.1.7` 正式包的版本码为 `10`，SHA-256 为 `93b3d6dede98a3191cbb793aa64ae467c65cabdb9929ab105a2ec3b114b4fded`。

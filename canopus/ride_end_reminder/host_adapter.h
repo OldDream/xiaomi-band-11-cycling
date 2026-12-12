@@ -13,6 +13,7 @@ void set_style(uint32_t object, uint32_t property, uint32_t value, uint32_t sele
 void align(uint32_t object, uint32_t mode, int32_t x, int32_t y);
 void set_size(uint32_t object, int32_t width, int32_t height);
 void add_flags(uint32_t object, uint32_t flags);
+void clear_flags(uint32_t object, uint32_t flags);
 void update_layout(uint32_t object);
 uint32_t resolve_font(uint32_t native_style);
 void set_button_background(uint32_t object, uint32_t rgb);
