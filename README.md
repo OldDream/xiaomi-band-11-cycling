@@ -1,6 +1,6 @@
-# 小米手环 11 骑行实时速度模块 · Xiaomi Smart Band 11 Cycling Mods
+# 小米手环 11 骑行实时速度与结束提醒大按钮 · Xiaomi Smart Band 11 Cycling Mods
 
-小米手环 11 原厂「户外骑行」页面的计时下方显示里程，实时速度要上滑一屏才能看到；骑行中停下时弹出的「结束运动／暂停／忽略」按钮也较小。本项目提供两个 Canopus 模块：**实时速度**把车速移到骑行首页，骑车时抬腕就能像码表一样看到速度；**结束提醒大按钮**放大提醒里的三个按钮。模块通过 AstroBox 安装，可以只装其中一个，也可以同时启用。
+骑行时，抬腕就能在计时下方看到**实时速度**，上滑一屏看里程。停下来时，**结束提醒大按钮**把「结束运动」「暂停」「忽略」放大到整屏宽，更容易点中。两个 Canopus 模块通过 AstroBox 安装，可以单独使用，也可以同时启用。
 
 *English summary: [see below](#english).*
 
@@ -10,16 +10,25 @@
 
 | 模块 | 功能 | 安装包 |
 | --- | --- | --- |
-| **实时速度** `ride_card_swap` | 开始户外骑行后，计时下方直接显示实时速度。向上滑一屏看里程。 | [0.1.5 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/v0.1.5/ride_card_swap-0.1.5.canopus) |
-| **结束提醒大按钮** `ride_end_prompt` | 放大「结束运动／暂停／忽略」三个按钮，隐藏重复标题和自行车图标，保留问句。此模块适用于简体中文界面。 | [0.1.1 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.1/ride_end_prompt-0.1.1.canopus) |
+| **实时速度** `ride_card_swap` | 在户外骑行首页显示车速，保留手环原有的数值和单位。 | [下载 0.1.7 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/v0.1.7/ride_card_swap-0.1.7.canopus) |
+| **结束提醒大按钮** `ride_end_prompt` | 保留问句和三个按钮的原有操作，隐藏重复标题和自行车图标。适用于简体中文界面。 | [下载 0.1.3 正式版（.canopus）](https://github.com/OldDream/xiaomi-band-11-cycling/releases/download/ride-end-prompt-v0.1.3/ride_end_prompt-0.1.3.canopus) |
 
-已安装实时速度 `0.1.4` 或大按钮 `0.1.0` 的用户可直接导入对应的新包升级。确认模块已启用后，重启手环，再从 Canopus 表盘激活管理器。
+**升级方法**　已安装旧版的用户可用 AstroBox 直接导入对应的新包。确认模块已启用后，重启手环，再从 Canopus 表盘激活管理器。安装两个模块时，可以都导入后再重启一次。
 
 | 实时速度 · 骑行首页 | 实时速度 · 上滑一屏 | 结束提醒大按钮 |
 | :---: | :---: | :---: |
 | <img src="evidence/canopus-readiness/arm-active-main.png" width="120" alt="计时下方显示实时速度"> | <img src="evidence/canopus-readiness/arm-active-speed.png" width="120" alt="页面顶部显示里程，单位为米"> | <img src="evidence/ride-end-reminder.png" width="120" alt="结束运动、暂停和忽略三个全宽按钮"> |
 
 截图来自 Mirage。模拟时未连接手机，实时速度和里程显示为 0。
+
+## 这次更新减少了哪些检查
+
+两个模块都用**事件钩子（Hook）代替定时轮询**。以前，模块隔一小段时间就要检查一次界面。现在，手环准备显示骑行页或创建提醒按钮时，会通知对应模块处理。
+
+- **实时速度**模块以前每隔 0.25 秒还要核对一次显示位置。现在只在骑行页首次显示时调整位置，车速数值仍由手环照常刷新。
+- **结束提醒大按钮**模块以前在前台每隔 0.03 秒就要检查有没有提醒。现在只在手环创建三个按钮时放大一次。提醒何时弹出、点按后执行什么操作，都由手环决定。
+
+这次优化省去了反复检查界面的工作，尚未测量实际续航变化。[查看真机与模拟器验证记录](evidence/ride-events/README.md)
 
 ## 安装与使用
 
@@ -59,6 +68,17 @@
 
 骑行时也可以右滑到原厂操作页，点绿色按钮暂停或继续，长按红色按钮结束。骑完后可在小米运动健康查看已同步的距离和轨迹。骑行距离过短时，手环可能无法保存记录。
 
+### 6. 查看模块是否生效
+
+骑行结束后，在下次重启前打开「**Canopus 管理器 → 模块 → 选择对应模块 → 打开界面**」。这里会保留最近一次的处理结果。
+
+| 模块 | 成功时的提示 |
+| --- | --- |
+| 实时速度 | 骑行首绘已触发，速度和里程已交换。 |
+| 结束提醒大按钮 | 按钮创建已触发，三个按钮已放大。 |
+
+「首绘」就是手环第一次画出骑行页面。若没有出现过三按钮提醒，大按钮模块显示「等待户外骑行的三按钮提醒」属于正常情况。[查看状态页截图](evidence/ride-events/README.md#如何判断是哪次事件生效)
+
 ## 停用与恢复
 
 1. 在「**Canopus 管理器 → 模块**」中选择要停用的模块，点「**禁用**」并确认。以后都不用时，也可以点「移除」。
@@ -73,10 +93,12 @@
 
 | 遇到的问题 | 可以检查什么 |
 | --- | --- |
-| 找不到安装包下载入口 | 打开对应的发布页，从底部「Assets（附件）」下载 `.canopus` 文件。[实时速度发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.5) · [结束提醒大按钮发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.1) |
+| 找不到安装包下载入口 | 打开对应的发布页，从底部「Assets（附件）」下载 `.canopus` 文件。[实时速度发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) · [结束提醒大按钮发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.3) |
 | AstroBox 找不到手环 | 核对小米账号，确认手机蓝牙、定位及 AstroBox 的「附近设备」权限已开启。 |
 | 模块显示启用，界面仍和原厂一样 | 确认进入的是「户外骑行」，重启后已经用 Canopus 表盘重新激活。检查大按钮时，还要核对手环语言和提醒的三个按钮文案。 |
-| 自定义骑行数据项后实时速度没有交换 | 模块按已验证的七项布局检查数据表，布局不匹配时会跳过。可以恢复默认骑行数据项后再次检查。在「Canopus 管理器 → 模块 → ride_card_swap → 打开界面」可查看最近一次检查结果，以及是否已启用定时兜底检查。[状态页说明](canopus/README.md#015-正式版) |
+| 自定义骑行数据项后，首页仍显示里程 | 模块只处理已验证的默认布局。恢复默认骑行数据项，下次开始骑行时再看首页。[实时速度状态说明](canopus/README.md#017-正式版) |
+| 打开界面后提示未收到有效首绘，或提醒已经关闭 | 本次会保留原厂布局。新版已取消定时重试，下一次创建骑行页或弹窗时才会再尝试。 |
+| 为什么显示「激活后常驻」 | 两个模块都需要在本次开机期间接收界面通知。常驻时也不会定时检查界面。禁用或移除后，重启手环即可生效。 |
 | 速度和里程一直是 0，或者没有骑行轨迹 | 确认手环已连接小米运动健康，手机已开启定位并授予精确位置权限。带上手机，到开阔处等定位完成。 |
 | 启用后手环界面异常 | 在「设置 → 系统 → 重启」重启手环，暂缓重新激活 Canopus。屏幕无法操作时，小米提供的强制重启方式是在 5 秒内快速连接和断开充电线 10 次。[小米官方重启说明](https://www.mi.com/tw/support/faq/details/KA-732433/) |
 
@@ -84,6 +106,8 @@
 
 | 模块 | 版本 | 更新 |
 | --- | --- | --- |
+| 实时速度 | 0.1.7 正式版 | 骑行页第一次显示时调整速度和里程的位置，取消之后的定时检查。状态页能看到本次是否交换成功。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) |
+| 结束提醒大按钮 | 0.1.3 正式版 | 手环创建提醒按钮时才放大，取消定时检查。新增状态页，能看到上一次提醒是否放大成功。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.3) |
 | 实时速度 | 0.1.5 正式版 | 修复进入骑行首页时可能错过首次速度显示的问题。页面稳定后减少整表读取，遇到共享回调冲突时自动改用定时检查。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.5) |
 | 结束提醒大按钮 | 0.1.1 正式版 | 首次检测到三按钮提醒时即安排放大，弹窗持续显示时减少重复检查，重新弹出时会再次应用布局。[发布说明](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.1) |
 | 实时速度 | 0.1.4 正式版 | 优化前台兜底轮询和临时回调恢复，新增管理器状态页，已在实体手环上确认运行成功。[发布页](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.4) · [验证记录](evidence/ride-start-0.1.4/README.md) |
@@ -94,12 +118,14 @@
 
 ## English
 
-Two Canopus modules for the outdoor cycling workout on the **Xiaomi Smart Band 11 (Mi Band 11)**. Verified on a real band: China standard edition (`q66cn`), firmware `4.100.179`. Other models and firmware versions have not been tested.
+Both Canopus modules have been tested on a **Xiaomi Smart Band 11 (Mi Band 11)**, China standard edition (`q66cn`), firmware `4.100.179`. Other models and firmware versions have not been tested.
 
-- **Live speed** (`ride_card_swap`): shows instant speed (km/h) right below the timer on the main cycling screen, so the band works like a simple bike computer. Distance moves to the next page.
-- **Bigger end-ride buttons** (`ride_end_prompt`): enlarges the "End / Pause / Ignore" buttons in the stock reminder. Simplified Chinese UI only.
+- [**Live speed 0.1.7**](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/v0.1.7) puts speed below the timer when the cycling page first appears. Swipe up for distance. The band keeps updating your speed as usual.
+- [**Bigger end-ride buttons 0.1.3**](https://github.com/OldDream/xiaomi-band-11-cycling/releases/tag/ride-end-prompt-v0.1.3) expands the End, Pause and Ignore buttons when the band creates the reminder. Simplified Chinese UI only.
 
-How to install: connect the band with [AstroBox](https://abox.run/), install **Canopus Manager** from the AstroBox resources page and activate it from the Canopus watch face. Then import the `.canopus` file under Device → Canopus Modules → +, and enable the module in Canopus Manager on the band. Re-activate Canopus from its watch face after every reboot. Download the packages from [Releases](https://github.com/OldDream/xiaomi-band-11-cycling/releases).
+Both modules now respond to events from the band. This removes repeated checks for layout changes. Battery life has not been measured.
+
+Connect the band with [AstroBox](https://abox.run/), install **Canopus Manager** from the AstroBox resources page and activate it from the Canopus watch face. Download the `.canopus` file from [Releases](https://github.com/OldDream/xiaomi-band-11-cycling/releases), import it under Device → Canopus Modules → +, and enable the module in Canopus Manager on the band. Reboot the band and activate Canopus from its watch face after each reboot.
 
 ## 开发者信息
 
